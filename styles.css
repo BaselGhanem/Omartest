@@ -393,3 +393,29 @@ td:last-child,th:last-child{text-align:right}tbody tr:last-child td{border-botto
  .quick-filters>div:first-child{grid-column:1/-1;display:flex;gap:7px;align-items:center}
  .quick-filters>button{grid-column:1/-1;justify-self:start;min-height:33px}
 }
+
+/* Role-specific landing surfaces: shared design language, different decisions and scope. */
+.role-banner{display:grid;grid-template-columns:auto minmax(0,auto) minmax(0,1fr);align-items:center;gap:10px;margin:0 0 11px;padding:10px 12px;border:1px solid #ead5dc;border-radius:12px;background:linear-gradient(100deg,#fff2f5,#fff 55%);box-shadow:0 3px 14px #452b3610}
+.role-banner-icon{display:grid;place-items:center;width:36px;height:36px;color:#ad1039;background:#f7dee7;border-radius:10px}
+.role-banner .eyebrow,.role-banner strong{display:block;line-height:1.3}
+.role-banner strong{font-size:.90rem;color:#262532;margin-top:2px}
+.role-banner p{margin:0;font-size:.78rem;color:#525e74;justify-self:end;text-align:right}
+.role-banner[data-tone=team]{border-inline-start:4px solid #9b2750}
+.role-banner[data-tone=pharma]{border-inline-start:4px solid #6c566e}
+.role-banner[data-tone=derma]{border-inline-start:4px solid #eb1946}
+.role-banner[data-tone=national]{border-inline-start:4px solid #5c354d}
+.role-banner[data-tone=territory]{border-inline-start:4px solid #ae143b}
+.quick-filters.has-role-quick{grid-template-columns:auto repeat(3,minmax(0,1fr)) auto}
+.role-grid-detail{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.role-grid-detail>.panel{min-width:0}
+.comparison-table td:first-child{min-width:142px}
+.comparison-table th,.comparison-table td{white-space:nowrap}
+.comparison-table .badge.green{color:#126b50;background:#e9f7f0}
+.comparison-table .text-link{white-space:normal;text-align:left}
+@media(max-width:760px){
+ .role-banner{grid-template-columns:auto minmax(0,1fr);gap:6px 8px}
+ .role-banner p{grid-column:2/-1;text-align:left;justify-self:start;font-size:.74rem}
+ .role-grid-detail{grid-template-columns:minmax(0,1fr)}
+ .quick-filters.has-role-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quick-filters.has-role-quick>div:first-child{grid-column:1/-1}
+}

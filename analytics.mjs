@@ -1,6 +1,6 @@
 // Observations and commercial plans are synthetic. Monetary arithmetic uses integer fils.
 const DIMENSIONS = ['unit','category','item','team','supervisor','rep','area','governorate','segment','customer'];
-const GROUPS = ['item','area','team','rep','customer','category'];
+const GROUPS = ['unit','item','area','team','rep','customer','category'];
 const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const DM = Object.fromEntries(DIMENSIONS.map((key,i) => [key,i]));
 const NONE = -1, MULTIPLE = -2;
@@ -166,6 +166,7 @@ export function createAnalytics(data) {
         addMotion(summary,row,current,val);
         const bucket=window.period==='MTD'?dayOf(row.date):m;
         if(trends[bucket-1])addMotion(trends[bucket-1],row,current,val);
+        addMotion(take(groups.unit,p.unit,classify(p.unit)),row,current,val);
         addMotion(take(groups.item,p.id,p.name),row,current,val);
         addMotion(take(groups.category,p.category,p.category),row,current,val);
         addMotion(take(groups.area,c.area,c.area),row,current,val);
@@ -198,6 +199,7 @@ export function createAnalytics(data) {
       const target = fils(t.value) * fraction * share;
       if(!target)continue;
       summary.target+=target;
+      take(groups.unit,p.unit,classify(p.unit)).target+=target;
       take(groups.item,p.id,p.name).target+=target;
       take(groups.category,p.category,p.category).target+=target;
       take(groups.team,r.team,r.team).target+=target;

@@ -16,6 +16,9 @@ assert.deepEqual([mr.kpis.eligible,mr.kpis.active,mr.opportunities.length,mr.kpi
 assert.deepEqual(mr.kpis,supervisor.kpis);
 const national=query('country',current);
 assert.ok(national.kpis.growth>.14);
+assert.deepEqual(new Set(national.groups.unit.map(x=>x.id)),new Set(['pharma','derma']));
+assert.ok(Math.abs(national.groups.unit.reduce((n,x)=>n+x.net,0)-national.kpis.net)<.01);
+assert.ok(Math.abs(national.groups.unit.reduce((n,x)=>n+x.target,0)-national.kpis.target)<.02);
 assert.ok(national.groups.team.find(t=>t.id==='Southern Territory').net/national.groups.team.find(t=>t.id==='Southern Territory').target<.85);
 assert.equal(query('country',{...current,year:2025}).kpis.growth,null);
 assert.ok(Math.abs(query('pharma',current).kpis.net+query('derma',current).kpis.net-national.kpis.net)<.01);
