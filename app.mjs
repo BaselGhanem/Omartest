@@ -35,7 +35,7 @@ const facets=Object.keys(facetNames);
 const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const initial=()=>({year:2026,period:'YTD',month:12});
 let data, analytics, result, baseResult, role='country', page='dashboard', rank='item', linePage=1, scenario='';
-let filters=initial(), search='', order='net', ascending=false, prompt=null, saved={};
+let filters=initial(), filterDraft=null, search='', order='net', ascending=false, prompt=null, saved={};
 const session={get(){try{return sessionStorage.getItem('pella-demo-role')}catch{}},set(v){try{v?sessionStorage.setItem('pella-demo-role',v):sessionStorage.removeItem('pella-demo-role')}catch{}}};
 const roleEntry=()=>data?.roles.find(x=>x.id===role);
 const labelFor=k=>roleEntry()?.label||roleSeeds.find(x=>x[0]===k)?.[1]||k;
@@ -74,7 +74,6 @@ function refresh({keepScroll=true}={}){
 }
 function dataChange(patch){
  filters={...filters,...patch};linePage=1;refresh();
- if($('filter-dialog').open)filterView();
 }
 function panel(title,sub,content,extra=''){return `<section class="panel"><div class="panel-head"><div><h2>${E(title)}</h2><p>${E(sub)}</p></div>${extra}</div>${content}</section>`}
 function kpi(label,value,sub,variant=''){return `<div class="kpi ${variant}"><span>${E(label)}</span><strong>${E(value)}</strong><small>${E(sub)}</small></div>`}
@@ -89,7 +88,7 @@ function render(){
  const filterCount=facets.filter(k=>filters[k]).length;
  const head=`<header class="title-row"><div><p class="eyebrow">JORDAN COMMERCIAL INTELLIGENCE <span class="demo-pill"><i></i> Demo · Sample data</span></p><h1>${E(title)}</h1><p>${E(desc)}</p></div><div class="toolbar"><label class="year-control"><span>Year</span><select data-year aria-label="Sales year"><option value="2026" ${filters.year===2026?'selected':''}>2026</option><option value="2025" ${filters.year===2025?'selected':''}>2025</option></select></label><button class="button ghost" data-filters type="button">${icon('filter')} Filters${filterCount?` <b>${filterCount}</b>`:''}</button></div></header>
  <div class="scope-line"><span>${E(labelFor(role))}</span><span>${E(result.periodLabel||filters.period)}</span><button data-period="FULL" type="button" class="button ghost" aria-pressed="${filters.period==='FULL'}">Full year</button></div>`;
- $('view').innerHTML=head+({dashboard,opportunities,follow,customer}[page])();
+ $('view').innerHTML=head+inlineFilters()+({dashboard,opportunities,follow,customer}[page])();
  document.querySelectorAll('#fab-dock [data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.period===filters.period)));
 }
 function scenarios(){
@@ -174,14 +173,56 @@ function renderChips(){
   return `<button type="button" class="chip" data-clear="${k}" aria-label="Remove ${E(facetNames[k])} filter">${E(facetNames[k])}: ${E(option?.label||fallback||value)} <b aria-hidden="true">×</b></button>`;
  }).join('');
 }
-function filterView(){
- $('filter-grid').innerHTML=`<label class="field">Reporting month<select data-month ${filters.period!=='MTD'?'disabled':''}>${monthNames.map((m,i)=>`<option value="${i+1}" ${filters.month===i+1?'selected':''}>${m}</option>`).join('')}</select></label>`+facets.map(k=>{
-  const opts=[...(result.facets?.[k]||[])], active=filters[k];
-  if(active&&!opts.some(x=>x.value===active))opts.unshift({value:active,label:active});
-  return `<label class="field">${E(facetNames[k])}<select data-facet="${E(k)}"><option value="">All</option>${opts.map(o=>`<option value="${E(o.value)}" ${o.value===active?'selected':''}>${E(o.label)}</option>`).join('')}</select></label>`;
- }).join('');
+function filterOptions(key,values,picked,{hint=false}={}){
+ const opts=[...(values||[])];
+ if(picked&&!opts.some(x=>x.value===picked)){
+  const known=key==='item'?data.products.find(x=>x.id===picked)?.name:key==='customer'?data.customers.find(x=>x.id===picked)?.name:key==='rep'?data.reps.find(x=>x.id===picked)?.name:null;
+  opts.unshift({value:picked,label:known||picked});
+ }
+ const base=key==='item'?'All products':key==='area'?'All areas':'All in role';
+ return `<option value="">${base}</option>${opts.map(o=>`<option value="${E(o.value)}" ${o.value===picked?'selected':''}>${E(o.label)}${hint&&o.count===0?' · no lines':''}</option>`).join('')}`;
 }
-function openFilters(){filterView();$('filter-dialog').showModal()}
+function inlineFilters(){
+ const n=facets.filter(k=>filters[k]).length;
+ return `<div class="quick-filters"><div><span class="eyebrow">QUICK FILTERS</span><small>${n?`${n} applied`:'All in your role'}</small></div>
+ ${['area','item'].map(k=>`<label class="field"><span>${E(facetNames[k])}</span><select data-quick-facet="${k}" aria-label="Quick ${E(facetNames[k])}">${filterOptions(k,result.facets?.[k],filters[k])}</select></label>`).join('')}
+ ${n?`<button type="button" class="button ghost" data-reset>Clear filters</button>`:''}</div>`;
+}
+function periodOnly(from){return {...initial(),year:from.year,period:from.period,month:from.month}}
+function filterView(){
+ if(!filterDraft)return;
+ const preview=analytics.query(role,filterDraft),k=preview.kpis,n=facets.filter(key=>filterDraft[key]).length;
+ $('filter-preview').innerHTML=`<div><span>IF APPLIED</span><strong>${E(money(k.net))}</strong></div><div><span>SALES LINES</span><strong>${E(units(k.transactions))}</strong></div><div><span>ELIGIBLE PHARMACIES</span><strong>${E(units(k.eligible))}</strong></div>`;
+ const grid=$('filter-grid');
+ if(!grid.children.length){
+  grid.innerHTML=`<label class="field">Reporting month<select data-month>${monthNames.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}</select></label>`+facets.map(key=>`<label class="field">${E(facetNames[key])}<select data-facet="${E(key)}"></select><small class="filter-scope" hidden>Fixed by your role</small></label>`).join('');
+ }
+ const month=grid.querySelector('[data-month]');
+ month.disabled=filterDraft.period!=='MTD';month.value=String(filterDraft.month);
+ for(const key of facets){
+  const select=grid.querySelector(`[data-facet="${key}"]`),options=preview.facets?.[key]||[];
+  const next=filterOptions(key,options,filterDraft[key],{hint:true});
+  // Keep the actual select node stable; do not reopen/reset the native picker.
+  if(select.innerHTML!==next)select.innerHTML=next;
+  select.value=filterDraft[key]||'';
+  const roleFixed=(role==='mr'&&['rep','team','supervisor'].includes(key))||(role==='supervisor'&&key==='supervisor')||(['pharma','derma'].includes(role)&&key==='unit');
+  select.disabled=roleFixed;
+  select.nextElementSibling.hidden=!roleFixed;
+ }
+ $('apply-filters').textContent=n?`Apply filters (${n})`:'Apply filters';
+}
+function openFilters(){
+ filterDraft={...filters};filterView();$('filter-dialog').showModal();
+}
+function applyFilters(){
+ if(!filterDraft)return;
+ const next=filterDraft;filterDraft=null;
+ $('filter-dialog').close();
+ filters=next;linePage=1;refresh();
+ $('live-status').textContent=`Filters applied. ${units(result.kpis.transactions)} matching sales lines.`;
+ $('view').querySelector('[data-filters]')?.focus({preventScroll:true});
+}
+$('filter-dialog').addEventListener('close',()=>{filterDraft=null});
 function goto(id){if(!pages.some(x=>x[0]===id))return;page=id;linePage=1;search='';order=id==='follow'||id==='opportunities'?'potential':'net';ascending=false;refresh({keepScroll:false});window.scrollTo(0,0);$('view').focus({preventScroll:true})}
 function useScenario(id){
  saved[role]={...filters};
@@ -228,12 +269,14 @@ document.addEventListener('click',e=>{
  if(b.id==='install-gate'||b.id==='install-app'){void install();return}
  if(d.installClose!==undefined){$('install-dialog').close();return}
  if(d.close!==undefined){$('filter-dialog').close();return}
+ if(d.filterReset!==undefined&&filterDraft){filterDraft=periodOnly(filterDraft);filterView();return}
+ if(d.apply!==undefined){applyFilters();return}
  if(!analytics)return;
  if(d.page)goto(d.page);
  else if(d.period)dataChange({period:d.period});
  else if(d.scenario)useScenario(d.scenario);
  else if(d.filters!==undefined)openFilters();
- else if(d.reset!==undefined){filters={...initial(),year:filters.year,period:filters.period,month:filters.month};linePage=1;search='';refresh();if($('filter-dialog').open)filterView()}
+ else if(d.reset!==undefined){filters=periodOnly(filters);linePage=1;search='';refresh()}
  else if(d.clear)dataChange({[d.clear]:''});
  else if(d.drill)dataChange({[d.drill]:d.value});
  else if(d.customer){filters={...filters,customer:d.customer};goto('customer')}
@@ -245,8 +288,9 @@ document.addEventListener('change',e=>{
  const el=e.target,d=el.dataset;
  if(!analytics)return;
  if(d.year!==undefined)dataChange({year:Number(el.value)});
- else if(d.month!==undefined)dataChange({month:Number(el.value)});
- else if(d.facet)dataChange({[d.facet]:el.value});
+ else if(d.month!==undefined&&filterDraft){filterDraft.month=Number(el.value);filterView()}
+ else if(d.facet&&filterDraft){filterDraft[d.facet]=el.value;filterView()}
+ else if(d.quickFacet)dataChange({[d.quickFacet]:el.value});
  else if(d.customerSelect!==undefined)dataChange({customer:el.value});
  else if(d.rank!==undefined){rank=el.value;render()}
 });

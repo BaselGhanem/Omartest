@@ -5,7 +5,7 @@
 <meta name="description" content="A synthetic pharmaceutical field sales demonstration for Jordan.">
 <title>Derma Pella Sales | Demo</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon-192.png"><link rel="apple-touch-icon" href="./assets/icon-192.png">
-<link rel="stylesheet" href="./styles.css"><script type="module" src="./app.mjs"></script>
+<link rel="stylesheet" href="./styles.css?v=2"><script type="module" src="./app.mjs?v=2"></script>
 </head><body>
 <section class="gate" id="gate">
  <div class="gate-story">
@@ -39,7 +39,7 @@
  <div class="fab-dock" id="fab-dock"><div class="chips" id="chips" aria-label="Active filters"></div><div class="period-switch" role="group" aria-label="Sales period">
   <button data-period="MTD" type="button" aria-pressed="false">MTD</button><button data-period="YTD" type="button" aria-pressed="true">YTD</button></div></div>
 </div>
-<dialog id="filter-dialog" class="filter-dialog" aria-labelledby="filter-title"><div class="sheet-head"><div><span class="eyebrow">SALES LENS</span><h2 id="filter-title">Filters</h2></div><button class="button ghost" type="button" data-close aria-label="Close filters">×</button></div><div id="filter-grid" class="filter-grid"></div><div class="filter-actions"><button class="button ghost" type="button" data-reset>Clear filters</button><button class="button primary" type="button" data-close>Done</button></div></dialog>
+<dialog id="filter-dialog" class="filter-dialog" aria-labelledby="filter-title"><div class="sheet-head"><div><span class="eyebrow">SALES LENS</span><h2 id="filter-title">Filters</h2></div><button class="button ghost" type="button" data-close aria-label="Close filters">×</button></div><div class="filter-preview" id="filter-preview" role="status" aria-live="polite"></div><div id="filter-grid" class="filter-grid"></div><div class="filter-actions"><button class="button ghost" type="button" data-filter-reset>Clear selections</button><button class="button primary" id="apply-filters" type="button" data-apply>Apply filters</button></div></dialog>
 <dialog id="install-dialog" class="filter-dialog" aria-labelledby="install-title"><div class="sheet-head"><h2 id="install-title">Install Derma Pella Sales</h2><button class="button ghost" type="button" data-install-close aria-label="Close install instructions">×</button></div><p id="install-instructions"></p></dialog>
 <div id="live-status" class="sr-only" role="status" aria-live="polite"></div>
 </body></html>
