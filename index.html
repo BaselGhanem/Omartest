@@ -1,1 +1,45 @@
-
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a80f36"><meta name="robots" content="noindex,nofollow">
+<meta name="description" content="A synthetic pharmaceutical field sales demonstration for Jordan.">
+<title>Derma Pella Sales | Demo</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon-192.png"><link rel="apple-touch-icon" href="./assets/icon-192.png">
+<link rel="stylesheet" href="./styles.css"><script type="module" src="./app.mjs"></script>
+</head><body>
+<section class="gate" id="gate">
+ <div class="gate-story">
+  <div class="brand"><img src="./assets/pella-logo.png" alt="Derma Pella"><span>SALES INTELLIGENCE</span></div>
+  <div class="story-body"><span class="demo-pill"><i></i> INTERACTIVE DEMO</span>
+  <p class="eyebrow">JORDAN FIELD OPERATIONS</p><h1>Every pharmacy.<br>Every opportunity.</h1>
+  <p class="story-copy">See how sales performance turns into the next best action for your field team.</p>
+  <div class="story-stats"><div><strong>300K</strong><span>Sample movements</span></div><div><strong>52</strong><span>Catalog products</span></div><div><strong>2025–26</strong><span>Two years of history</span></div></div></div>
+  <span class="story-foot">DERMA PELLA SALES · PRESENTATION EDITION</span>
+ </div>
+ <main class="gate-form">
+  <div class="gate-inner"><div class="gate-kicker"><span class="eyebrow">EMPLOYEE PORTAL</span><button class="button ghost" id="install-gate" type="button" hidden>Install app</button></div>
+  <h2>Choose a workspace</h2><p class="auth-copy">One demo account per role. Each sees a different slice of the same Jordan dataset.</p>
+  <div class="role-grid" id="roles" role="group" aria-label="Employee role"></div>
+  <form id="login" novalidate><label class="field" for="password">Demo passcode<input id="password" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Enter passcode" required></label>
+  <p id="login-error" class="auth-warning" role="alert" hidden></p><button type="submit" id="enter" class="button primary">Enter workspace <span aria-hidden="true">→</span></button></form>
+  <p class="auth-note">Sample data only · Passcode is for the presentation, not access security.</p></div>
+ </main>
+</section>
+<div class="boot" id="boot" role="status" hidden><img width="144" src="./assets/pella-logo.png" alt=""><strong>Preparing your workspace</strong><span>Loading the Jordan demo dataset</span></div>
+<div class="shell" id="shell" hidden>
+ <aside class="sidebar"><div class="brand"><img src="./assets/pella-logo.png" alt="Derma Pella"><span>SALES</span></div>
+ <div class="side-caption">WORKSPACE</div><nav id="sidebar-nav" aria-label="Workspace"></nav>
+ <div class="sidebar-foot"><span class="demo-pill"><i></i> Sample data</span><div id="side-user"></div></div></aside>
+ <div class="workspace">
+  <header class="topbar"><div class="top-identity"><span class="eyebrow">DERMA PELLA SALES</span><span id="crumb"></span></div>
+  <div class="top-actions"><button class="button ghost" id="install-app" type="button" hidden>Install app</button><button class="button ghost" id="switch-role" type="button">Switch role</button></div></header>
+  <main class="view" id="view" tabindex="-1"></main>
+ </div>
+ <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile workspace"></nav>
+ <div class="fab-dock" id="fab-dock"><div class="chips" id="chips" aria-label="Active filters"></div><div class="period-switch" role="group" aria-label="Sales period">
+  <button data-period="MTD" type="button" aria-pressed="false">MTD</button><button data-period="YTD" type="button" aria-pressed="true">YTD</button></div></div>
+</div>
+<dialog id="filter-dialog" class="filter-dialog" aria-labelledby="filter-title"><div class="sheet-head"><div><span class="eyebrow">SALES LENS</span><h2 id="filter-title">Filters</h2></div><button class="button ghost" type="button" data-close aria-label="Close filters">×</button></div><div id="filter-grid" class="filter-grid"></div><div class="filter-actions"><button class="button ghost" type="button" data-reset>Clear filters</button><button class="button primary" type="button" data-close>Done</button></div></dialog>
+<dialog id="install-dialog" class="filter-dialog" aria-labelledby="install-title"><div class="sheet-head"><h2 id="install-title">Install Derma Pella Sales</h2><button class="button ghost" type="button" data-install-close aria-label="Close install instructions">×</button></div><p id="install-instructions"></p></dialog>
+<div id="live-status" class="sr-only" role="status" aria-live="polite"></div>
+</body></html>
