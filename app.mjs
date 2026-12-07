@@ -53,13 +53,7 @@ function roleRoute(id){
  if(id)u.searchParams.set('role',id);else u.searchParams.delete('role');
  history.replaceState(null,'',u);
 }
-function roleBanner(){
- const r=roleEntry(),w=workspace();
- return `<div class="role-banner" data-tone="${w.tone}"><div class="role-banner-icon">${icon(role==='mr'?'customer':role==='supervisor'?'follow':'dashboard')}</div>
- <div><span class="eyebrow">${E(w.kicker)}</span><strong>${E(r?.person||labelFor(role))}</strong></div>
- <p>${E(r?.description||w.description)}</p></div>`;
-}
-function roleMetrics(){
+function roleMetrics(secondary=false){
  const k=result.kpis, reps=result.groups.rep||[], teams=result.groups.team||[], items=result.groups.item||[];
  const below=rows=>rows.filter(x=>x.target>0&&x.net<x.target).length;
  const sale=kpi(role==='mr'?'My net sales':'Net sales',money(k.net),k.previous==null?'No previous-year dataset':`${signed(k.growth)} vs matched period`,k.growth==null?'':k.growth<0?'red':'green');
@@ -71,7 +65,7 @@ function roleMetrics(){
  else if(role==='supervisor')extra=kpi('Representatives in scope',units(reps.length),'With activity or an assigned target')+kpi('Reps below target',units(below(reps)),'Coaching priority',below(reps)?'red':'green');
  else if(buRole())extra=kpi('Bonus %',pct(k.bonusRate),`${units(k.bonus)} bonus units ÷ ${units(k.units)} net units`)+kpi('Products sold',units(items.filter(x=>x.net>0).length),'Positive net sales in this portfolio');
  else extra=kpi('Business units',units((result.groups.unit||[]).length),'Commercial portfolios in scope')+kpi('Teams below target',units(below(teams)),`${units(teams.length)} teams in current scope`,below(teams)?'red':'green');
- return `<div class="summary-grid">${sale}${plan}${customers}${coverage}${extra}</div>`;
+ return secondary?`<div class="summary-grid role-signals">${extra}</div>`:`<div class="summary-grid dashboard-kpis">${sale}${plan}${customers}${coverage}</div>`;
 }
 function comparison(key,title,sub){
  const list=result.groups[key]||[];
@@ -102,6 +96,7 @@ const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','N
 const initial=()=>({year:2026,period:'YTD',month:12});
 let data, analytics, result, baseResult, role='country', page='dashboard', rank='item', linePage=1, scenario='';
 let filters=initial(), filterDraft=null, search='', order='net', ascending=false, prompt=null, saved={};
+let dashboardTab='overview',quickOpen=false;
 const session={get(){try{return sessionStorage.getItem('pella-demo-role')}catch{}},set(v){try{v?sessionStorage.setItem('pella-demo-role',v):sessionStorage.removeItem('pella-demo-role')}catch{}}};
 const roleEntry=()=>data?.roles.find(x=>x.id===role);
 const labelFor=k=>roleEntry()?.label||roleSeeds.find(x=>x[0]===k)?.[1]||k;
@@ -112,10 +107,10 @@ function rolesView(){
 function navView(){
  for(const [mid,mobile] of [['sidebar-nav',false],['mobile-nav',true]])$(mid).innerHTML=pages.map(([id,title,short])=>`<button type="button" class="nav-link" data-page="${id}" ${page===id?'aria-current="page"':''}>${icon(id)}<span>${E(mobile?short:title)}</span></button>`).join('');
  const r=roleEntry(),name=r?.person||labelFor(role);$('side-user').innerHTML=`<div class="side-account"><i>${E(name.split(' ').slice(0,2).map(w=>w[0]).join(''))}</i><div><strong>${E(name)}</strong><small>${E(labelFor(role))}</small></div></div>`;
- const title=page==='dashboard'?workspace().title:pages.find(x=>x[0]===page)?.[1];$('crumb').textContent=title;
+
 }
 async function enter(id,remember=true){
- role=id; filters={...initial(),...saved[id]};page='dashboard';resetRank();roleRoute(id);linePage=1;scenario=''; search='';
+ role=id; filters={...initial(),...saved[id]};page='dashboard';dashboardTab='overview';quickOpen=false;resetRank();roleRoute(id);linePage=1;scenario=''; search='';
  $('gate').hidden=true;$('boot').hidden=false;
  // Let the browser paint the loading scene before building the local dataset.
  await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
@@ -135,7 +130,7 @@ function refresh({keepScroll=true}={}){
  const before=window.scrollY;
  result=analytics.query(role,filters);
  if(page==='customer')baseResult=filters.customer?analytics.query(role,{...filters,customer:''}):result;
- navView();render();renderChips();
+ navView();render();
  if(keepScroll&&window.scrollY!==before)window.scrollTo(0,before);
 }
 function dataChange(patch){
@@ -154,18 +149,70 @@ function render(){
  const title=page==='dashboard'?w.title:baseTitle,desc=page==='dashboard'?w.description:roleCopy[role]?.[page]||baseDesc;
  $('shell').dataset.workspace=role;document.title=`${title} | Derma Pella Sales`;
  const filterCount=facets.filter(k=>filters[k]).length;
- const head=`<header class="title-row"><div><p class="eyebrow">${E(w.kicker)} <span class="demo-pill"><i></i> Demo · Sample data</span></p><h1>${E(title)}</h1><p>${E(desc)}</p></div><div class="toolbar"><label class="year-control"><span>Year</span><select data-year aria-label="Sales year"><option value="2026" ${filters.year===2026?'selected':''}>2026</option><option value="2025" ${filters.year===2025?'selected':''}>2025</option></select></label><button class="button ghost" data-filters type="button">${icon('filter')} Filters${filterCount?` <b>${filterCount}</b>`:''}</button></div></header>
- <div class="scope-line"><span>${E(labelFor(role))}</span><span>${E(result.periodLabel||filters.period)}</span><button data-period="FULL" type="button" class="button ghost" aria-pressed="${filters.period==='FULL'}">Full year</button></div>`;
- $('view').innerHTML=head+roleBanner()+inlineFilters()+({dashboard,opportunities,follow,customer}[page])();
- document.querySelectorAll('#fab-dock [data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.period===filters.period)));
+ const r=roleEntry();
+ const head=`<header class="title-row"><div><p class="mobile-account">${E(r?.person||labelFor(role))}</p><h1>${E(title)}</h1><p>${E(desc)}</p></div></header>
+ <div class="control-deck"><div class="primary-controls">
+ <label class="year-control"><span>Year</span><select data-year aria-label="Sales year"><option value="2026" ${filters.year===2026?'selected':''}>2026</option><option value="2025" ${filters.year===2025?'selected':''}>2025</option></select></label>
+ <div class="period-switch" role="group" aria-label="Sales period">${[['MTD','MTD'],['YTD','YTD'],['FULL','Full year']].map(([id,label])=>`<button type="button" data-period="${id}" aria-pressed="${filters.period===id}">${label}</button>`).join('')}</div>
+ <span class="date-caption">${E(result.periodLabel||filters.period)}</span><button class="button ghost filter-trigger" data-filters type="button">${icon('filter')} Filters${filterCount?` <b>${filterCount}</b>`:''}</button></div>
+ ${inlineFilters()}
+ <div class="chips" id="chips" aria-label="Active filters"></div></div>`;
+ $('view').innerHTML=head+({dashboard,opportunities,follow,customer}[page])();renderChips();
 }
 function scenarios(){
- return `<div class="insight"><div><span class="eyebrow">PRESENTATION SHORTCUTS</span><strong>Three ways to tell the sales story</strong></div><div class="scenario-grid">${demoScenarios.map(([id,title,desc])=>`<button type="button" data-scenario="${id}" ${scenario===id?'aria-pressed="true"':''}><strong>${E(title)}</strong><small>${E(desc)}</small><span aria-hidden="true">${icon('arrow')}</span></button>`).join('')}</div></div>`;
+ return `<div class="tour-grid">${demoScenarios.map(([id,title,desc],i)=>`<button type="button" class="tour-choice" data-scenario="${id}"><span class="tour-index">0${i+1}</span><span><strong>${E(title)}</strong><small>${E(desc)}</small></span>${icon('arrow')}</button>`).join('')}</div>`;
 }
+const dashboardTabs=[['overview','Overview'],['charts','Charts'],['analysis','Role analysis'],['movements','Movements']];
 function dashboard(){
- return roleMetrics()+scenarios()+roleAnalysis()+`<div class="dash-grid">${panel('Net sales trend','Selected period compared with the matching prior-year period.',trend(result.trend))}
- ${panel('Performance leaders','Select a row to drill down.',rankings(),`<select class="compact-select" data-rank aria-label="Ranking dimension">${workspace().rank.map(v=>`<option value="${v}" ${rank===v?'selected':''}>${rankLabels[v]}</option>`).join('')}</select>`)}
- </div>`+panel('Sales movements','Latest matching invoice and return lines.',movements(result.recent),exportButton('movements'));
+ const tabs=`<nav class="dashboard-tabs" aria-label="Dashboard sections">${dashboardTabs.map(([id,title])=>`<button type="button" data-tab="${id}" aria-pressed="${dashboardTab===id}">${title}</button>`).join('')}</nav>`;
+ if(dashboardTab==='charts')return tabs+chartCollection();
+ if(dashboardTab==='analysis')return tabs+roleMetrics(true)+roleAnalysis();
+ if(dashboardTab==='movements')return tabs+panel('Sales movements','Latest sales and return lines.',movements(result.recent),exportButton('movements'));
+ return tabs+roleMetrics()+`<div class="dash-grid overview-grid">${panel('Net sales trend','Compared with the matching prior-year period.',trend(result.trend))}
+ ${panel(role==='country'?'Business unit leaders':role==='supervisor'?'Representative performance':buRole()?'Portfolio leaders':'Territory performance','Select a row to drill down.',rankings(),`<select class="compact-select" data-rank aria-label="Ranking dimension">${workspace().rank.map(v=>`<option value="${v}" ${rank===v?'selected':''}>${rankLabels[v]}</option>`).join('')}</select>`)}
+ </div>`;
+}
+function planChart(rows){
+ if(!rows.length)return empty('No sales or target in this selection.');
+ const W=600,H=246,left=56,right=581,top=20,bottom=196,
+  min=Math.min(0,...rows.map(r=>r.net||0)),max=Math.max(1,...rows.flatMap(r=>[r.target||0,r.net||0]));
+ const slot=(right-left)/rows.length,bar=Math.max(2,Math.min(24,slot*.29));
+ const y=v=>bottom-(v-min)*(bottom-top)/(max-min),zero=y(0);
+ const rect=(x,val,color,label)=>`<rect x="${x}" y="${Math.min(y(val),zero)}" width="${bar}" height="${Math.abs(zero-y(val))}" rx="1.5" fill="${color}"><title>${E(label)}</title></rect>`;
+ const step=Math.max(1,Math.ceil(rows.length/7));
+ return `<div class="trend-chart added-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sales and allocated target by period">
+ ${[0,1,2,3].map(i=>{const n=max-(max-min)*i/3;return `<line x1="${left}" x2="${right}" y1="${y(n)}" y2="${y(n)}" stroke="#e3dbe0" stroke-dasharray="3 4"/><text x="${left-7}" y="${y(n)+4}" text-anchor="end">${new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n)}</text>`}).join('')}
+ ${rows.map((r,i)=>{const center=left+slot*(i+.5);return rect(center-bar-1,r.net||0,'#b2204c',`${r.label} sales: ${money(r.net)}`)+rect(center+1,r.target||0,'#a9a4b2',`${r.label} allocated target: ${money(r.target)}`)+(i%step===0?`<text x="${center}" y="221" text-anchor="middle">${E(r.label)}</text>`:'')}).join('')}</svg>
+ <div class="legend"><span>Net sales</span><span>Allocated target</span></div></div>`;
+}
+function coverageChart(){
+ const k=result.kpis;
+ if(!k.eligible)return empty('No eligible pharmacies in this scope.');
+ const series=[{name:'Active pharmacies',value:k.active,color:'#aa1945'},{name:'Coverage gap',value:k.eligible-k.active,color:'#eee1e7'}];
+ return `<div class="coverage-chart"><svg viewBox="0 0 180 180" role="img" aria-label="${E(pct(k.coverage))} pharmacy coverage">
+ <circle cx="90" cy="90" r="65" fill="none" stroke="#eee1e7" stroke-width="19"/>
+ <circle cx="90" cy="90" r="65" fill="none" stroke="#aa1945" stroke-width="19" pathLength="100" stroke-dasharray="${(k.coverage||0)*100} 100" transform="rotate(-90 90 90)"/>
+ <text x="90" y="91" text-anchor="middle" class="coverage-percent">${E(pct(k.coverage))}</text><text x="90" y="109" text-anchor="middle" class="coverage-caption">COVERAGE</text></svg>
+ <div class="coverage-values">${series.map(x=>`<div><i style="--legend-color:${x.color}"></i><span>${x.name}</span><strong>${units(x.value)}</strong></div>`).join('')}</div></div>`;
+}
+function attainmentChart(){
+ const key=role==='mr'?'area':role==='supervisor'?'rep':'team';
+ const list=(result.groups[key]||[]).filter(x=>x.target>0).slice(0,8).map(x=>({...x,ratio:x.net/x.target}));
+ if(!list.length)return empty('No matched target for this selection.');
+ const cap=Math.max(1.05,...list.map(x=>x.ratio)),goal=100/cap;
+ return `<div class="goal-chart"><div class="goal-note"><span>${E(rankLabels[key])}</span><span>Benchmark: 100%</span></div>
+ ${list.map(x=>`<button type="button" data-drill="${key}" data-value="${E(x.id)}" class="goal-row"><strong>${E(x.label)}</strong><span class="goal-track"><i class="${x.ratio<1?'':'on-plan'}" style="width:${Math.max(0,x.ratio/cap*100)}%"></i><em style="left:${goal}%"></em></span><b>${pct(x.ratio)}</b></button>`).join('')}</div>`;
+}
+function chartCollection(){
+ const dimension=role==='country'?'unit':role==='supervisor'?'rep':buRole()?'category':'item';
+ const rows=(result.groups[dimension]||[]).filter(x=>x.net>0).slice(0,7);
+ const total=result.kpis.net;
+ return `<div class="dash-grid chart-collection">
+ ${panel('Sales vs allocated target','Sales and plan shown on the same scale.',planChart(result.trend))}
+ ${panel('Pharmacy coverage','Active accounts and the remaining coverage gap.',coverageChart())}
+ ${panel('Target attainment','Select a row to apply the scope as a filter.',attainmentChart())}
+ ${panel('Sales contribution',`Top ${rankLabels[dimension].toLowerCase()} by share of selected net sales.`,rows.length?`<div class="rankings contribution-rank">${rows.map((r,i)=>{const share=total>0?r.net/total:null;return `<button type="button" class="rank-row" data-drill="${dimension}" data-value="${E(r.id)}"><span>${String(i+1).padStart(2,'0')}</span><div><strong>${E(r.label)}</strong><span class="rank-track"><i style="width:${Math.min(100,Math.max(0,(share||0)*100))}%"></i></span></div><b>${pct(share)}</b></button>`}).join('')}</div>`:empty('No positive sales in this selection.'))}
+ </div>`;
 }
 function trend(rows=[]){
  if(!rows.length)return empty('No movements match these filters.');
@@ -259,9 +306,10 @@ function filterOptions(key,values,picked,{hint=false}={}){
 }
 function inlineFilters(){
  const n=facets.filter(k=>filters[k]).length,quick=workspace().quick;
- return `<div class="quick-filters ${quick?'has-role-quick':''}"><div><span class="eyebrow">QUICK FILTERS</span><small>${n?`${n} applied`:'All in your role'}</small></div>
+ return `<div class="quick-filter-shell"><button type="button" class="button ghost quick-toggle" data-quick-toggle aria-expanded="${quickOpen}" aria-controls="quick-filters-inline">Quick filters ${quickOpen?'−':'+'}</button>
+ <div class="quick-filters ${quick?'has-role-quick':''} ${quickOpen?'is-open':''}" id="quick-filters-inline">
  ${[...(quick?[quick]:[]),'area','item'].map(k=>`<label class="field"><span>${E(facetNames[k])}</span><select data-quick-facet="${k}" aria-label="Quick ${E(facetNames[k])}">${filterOptions(k,result.facets?.[k],filters[k])}</select></label>`).join('')}
- ${n?`<button type="button" class="button ghost" data-reset>Clear filters</button>`:''}</div>`;
+ ${n?`<button type="button" class="button ghost quick-reset" data-reset>Clear</button>`:''}</div></div>`;
 }
 function periodOnly(from){return {...initial(),year:from.year,period:from.period,month:from.month}}
 function filterView(){
@@ -298,7 +346,7 @@ function applyFilters(){
  $('view').querySelector('[data-filters]')?.focus({preventScroll:true});
 }
 $('filter-dialog').addEventListener('close',()=>{filterDraft=null});
-function goto(id){if(!pages.some(x=>x[0]===id))return;page=id;linePage=1;search='';order=id==='follow'||id==='opportunities'?'potential':'net';ascending=false;refresh({keepScroll:false});window.scrollTo(0,0);$('view').focus({preventScroll:true})}
+function goto(id){if(!pages.some(x=>x[0]===id))return;page=id;linePage=1;quickOpen=false;search='';order=id==='follow'||id==='opportunities'?'potential':'net';ascending=false;refresh({keepScroll:false});window.scrollTo(0,0);$('view').focus({preventScroll:true})}
 function useScenario(id){
  saved[role]={...filters};
  if(id==='gap'){
@@ -309,7 +357,7 @@ function useScenario(id){
  }else{
    role='country';filters={...initial(),team:'Southern Territory'};page='follow';order='potential';
  }
- scenario=id;resetRank();roleRoute(role);session.set(role);search='';linePage=1;ascending=false;refresh({keepScroll:false});window.scrollTo(0,0);
+ scenario=id;dashboardTab='overview';quickOpen=false;resetRank();roleRoute(role);session.set(role);search='';linePage=1;ascending=false;refresh({keepScroll:false});window.scrollTo(0,0);
  $('live-status').textContent=`Loaded scenario: ${demoScenarios.find(x=>x[0]===id)?.[1]||''}.`;
 }
 function exportCSV(kind){
@@ -341,6 +389,8 @@ document.addEventListener('click',e=>{
  const d=b.dataset;
  if(d.role){role=d.role; rolesView();$('roles').querySelector(`[data-role="${role}"]`)?.focus();return}
  if(b.id==='switch-role'){leave();return}
+ if(b.id==='open-tour'){$('tour-body').innerHTML=scenarios();$('tour-dialog').showModal();return}
+ if(d.tourClose!==undefined){$('tour-dialog').close();return}
  if(b.id==='install-gate'||b.id==='install-app'){void install();return}
  if(d.installClose!==undefined){$('install-dialog').close();return}
  if(d.close!==undefined){$('filter-dialog').close();return}
@@ -349,7 +399,9 @@ document.addEventListener('click',e=>{
  if(!analytics)return;
  if(d.page)goto(d.page);
  else if(d.period)dataChange({period:d.period});
- else if(d.scenario)useScenario(d.scenario);
+ else if(d.scenario){$('tour-dialog').close();useScenario(d.scenario)}
+ else if(d.tab){dashboardTab=d.tab;render();$('view').querySelector(`[data-tab="${dashboardTab}"]`)?.focus({preventScroll:true})}
+ else if(d.quickToggle!==undefined){quickOpen=!quickOpen;render();$('view').querySelector('[data-quick-toggle]')?.focus({preventScroll:true})}
  else if(d.filters!==undefined)openFilters();
  else if(d.reset!==undefined){filters=periodOnly(filters);linePage=1;search='';refresh()}
  else if(d.clear)dataChange({[d.clear]:''});

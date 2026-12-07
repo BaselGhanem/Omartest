@@ -5,7 +5,7 @@
 <meta name="description" content="A synthetic pharmaceutical field sales demonstration for Jordan.">
 <title>Derma Pella Sales | Demo</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon-192.png"><link rel="apple-touch-icon" href="./assets/icon-192.png">
-<link rel="stylesheet" href="./styles.css?v=3"><script type="module" src="./app.mjs?v=3"></script>
+<link rel="stylesheet" href="./styles.css?v=4"><script type="module" src="./app.mjs?v=4"></script>
 </head><body>
 <section class="gate" id="gate">
  <div class="gate-story">
@@ -28,18 +28,18 @@
 <div class="boot" id="boot" role="status" hidden><img width="144" src="./assets/pella-logo.png" alt=""><strong>Preparing your workspace</strong><span>Loading the Jordan demo dataset</span></div>
 <div class="shell" id="shell" hidden>
  <aside class="sidebar"><div class="brand"><img src="./assets/pella-logo.png" alt="Derma Pella"><span>SALES</span></div>
- <div class="side-caption">WORKSPACE</div><nav id="sidebar-nav" aria-label="Workspace"></nav>
- <div class="sidebar-foot"><span class="demo-pill"><i></i> Sample data</span><div id="side-user"></div></div></aside>
+ <div class="side-caption">SALES WORKSPACE</div><nav id="sidebar-nav" aria-label="Workspace"></nav>
+ <div class="sidebar-foot"><div id="side-user"></div></div></aside>
  <div class="workspace">
-  <header class="topbar"><div class="top-identity"><span class="eyebrow">DERMA PELLA SALES</span><span id="crumb"></span></div>
-  <div class="top-actions"><button class="button ghost" id="install-app" type="button" hidden>Install app</button><button class="button ghost" id="switch-role" type="button">Switch role</button></div></header>
+  <header class="topbar"><div class="top-identity"><img class="mobile-mark" src="./assets/pella-logo.png" alt="Derma Pella"><span class="eyebrow">DERMA PELLA SALES</span><span class="demo-pill"><i></i> Demo</span></div>
+  <div class="top-actions"><button class="button ghost app-install" id="install-app" type="button" hidden>Install app</button><button class="button ghost" id="open-tour" type="button">Demo tour</button><button class="button ghost" id="switch-role" type="button">Switch role</button></div></header>
   <main class="view" id="view" tabindex="-1"></main>
  </div>
  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile workspace"></nav>
- <div class="fab-dock" id="fab-dock"><div class="chips" id="chips" aria-label="Active filters"></div><div class="period-switch" role="group" aria-label="Sales period">
-  <button data-period="MTD" type="button" aria-pressed="false">MTD</button><button data-period="YTD" type="button" aria-pressed="true">YTD</button></div></div>
+
 </div>
 <dialog id="filter-dialog" class="filter-dialog" aria-labelledby="filter-title"><div class="sheet-head"><div><span class="eyebrow">SALES LENS</span><h2 id="filter-title">Filters</h2></div><button class="button ghost" type="button" data-close aria-label="Close filters">×</button></div><div class="filter-preview" id="filter-preview" role="status" aria-live="polite"></div><div id="filter-grid" class="filter-grid"></div><div class="filter-actions"><button class="button ghost" type="button" data-filter-reset>Clear selections</button><button class="button primary" id="apply-filters" type="button" data-apply>Apply filters</button></div></dialog>
+<dialog id="tour-dialog" class="filter-dialog tour-dialog" aria-labelledby="tour-title"><div class="sheet-head"><div><span class="eyebrow">PRESENTATION EDITION</span><h2 id="tour-title">Demo tour</h2></div><button class="button ghost round-close" type="button" data-tour-close aria-label="Close demo tour">×</button></div><div id="tour-body"></div></dialog>
 <dialog id="install-dialog" class="filter-dialog" aria-labelledby="install-title"><div class="sheet-head"><h2 id="install-title">Install Derma Pella Sales</h2><button class="button ghost" type="button" data-install-close aria-label="Close install instructions">×</button></div><p id="install-instructions"></p></dialog>
 <div id="live-status" class="sr-only" role="status" aria-live="polite"></div>
 </body></html>
