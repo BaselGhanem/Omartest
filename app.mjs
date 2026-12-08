@@ -112,17 +112,35 @@ function navView(){
  const r=roleEntry(),name=r?.person||labelFor(role);$('side-user').innerHTML=`<div class="side-account"><i>${E(name.split(' ').slice(0,2).map(w=>w[0]).join(''))}</i><div><strong>${E(name)}</strong><small>${E(labelFor(role))}</small></div></div>`;
 
 }
+const pauseFor=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function enter(id,remember=true){
+ const seed=roleSeeds.find(x=>x[0]===id), boot=$('boot');
+ if(!seed||!boot.hidden)return;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  role=id; directorySearch=''; directoryLimit=directoryPageSize; filters={...initial(),...saved[id]};page='dashboard';dashboardTab='overview';quickOpen=false;resetRank();roleRoute(id);linePage=1;scenario=''; search='';
- $('gate').hidden=true;$('boot').hidden=false;
- // Let the browser paint the loading scene before building the local dataset.
- await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+ boot.dataset.role=id;
+ $('boot-name').textContent=(remember?'Welcome, ':'Welcome back, ')+seed[3];
+ $('boot-role').textContent=seed[1];
+ const shown=performance.now();
+ boot.classList.remove('is-leaving');
+ boot.hidden=false;$('gate').hidden=true;$('shell').inert=true;
+ delete document.documentElement.dataset.resume;
  try{
+  // Paint the welcome scene before the first local dataset calculation.
+  await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
   if(!data){data=generateDataset();analytics=createAnalytics(data)}
   refresh();$('shell').hidden=false;if(remember)session.set(role);
+  if(!reduced){
+   await pauseFor(Math.max(0,1180-(performance.now()-shown)));
+   boot.classList.add('is-leaving');
+   await pauseFor(240);
+  }
  }catch(error){
-  console.error(error);$('gate').hidden=false;$('login-error').hidden=false;$('login-error').textContent='The demo could not load. Refresh and try again.';
- }finally{$('boot').hidden=true}
+  console.error(error);$('shell').hidden=true;$('gate').hidden=false;$('login-error').hidden=false;$('login-error').textContent='The demo could not load. Refresh and try again.';
+ }finally{
+  boot.hidden=true;boot.classList.remove('is-leaving');$('shell').inert=false;
+  if(!$('shell').hidden)$('view').focus({preventScroll:true});
+ }
 }
 function leave(){
  saved[role]={...filters};session.set(null);roleRoute(null);
@@ -292,7 +310,7 @@ function exportButton(kind){return `<button type="button" class="button ghost" d
 function opportunities(){
  const k=result.kpis, list=result.opportunities||[];
  const title={mr:'My pharmacy opportunities',supervisor:'District pharmacy opportunities',pharma:'Pharma & devices opportunities',derma:'Derma portfolio opportunities',country:'Pharmacies to unlock nationally'}[role];
- return `<div class="summary-grid">${kpi('Eligible pharmacies',units(k.eligible),'After all current filters')}${kpi('Sales opportunities',units(list.length),'No positive net purchases')}${kpi('Coverage',pct(k.coverage),`${units(k.active)} active pharmacies`,k.coverage==null?'':k.coverage<.5?'red':'green')}${kpi('Indicative potential',money(list.reduce((s,x)=>s+(x.potential||0),0)),'Synthetic opportunity estimate')}</div>`+panel(title,'Open a pharmacy to review its purchase history and product mix.',listRows(list,'opportunities'),exportButton('opportunities'));
+ return `<div class="summary-grid">${kpi('Eligible pharmacies',units(k.eligible),'After all current filters')}${kpi('Sales opportunities',units(list.length),'No positive net purchases')}${kpi('Coverage',pct(k.coverage),`${units(k.active)} active pharmacies`,k.coverage==null?'':k.coverage<.5?'red':'green')}${kpi('Indicative potential',money(list.reduce((s,x)=>s+(x.potential||0),0)),'Estimated from purchase history and comparable pharmacies')}</div>`+panel(title,'Open a pharmacy to review its purchase history and product mix.',listRows(list,'opportunities'),exportButton('opportunities'));
 }
 function follow(){
  const list=result.followUp||[], k=result.kpis, personal=role==='mr',lead=role==='supervisor';

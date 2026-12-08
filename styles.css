@@ -633,3 +633,54 @@ body{background:#faf8f7;color:var(--pella-ink)}
 .directory-result-icon{place-self:center;place-items:center;display:grid;width:32px;height:32px;border-radius:10px;background:#f8e9ef;color:#93274c}
 .directory-result-icon svg{width:17px;height:17px}
 .directory-arrow{color:#93274c;font-size:1.25rem;text-align:center}
+
+/* Derma Pella welcome: a quiet, self-contained brand reveal. */
+html[data-resume="pella"] body{background:#251221}
+html[data-resume="pella"] #gate{visibility:hidden}
+.boot{
+ --boot-accent:#e6a4bc;--boot-light:#fff9fb;position:fixed;inset:0;z-index:80;isolation:isolate;
+ min-height:0;display:grid;place-items:center;place-content:initial;justify-items:center;overflow:auto;
+ padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));text-align:center;
+ color:var(--boot-light);background:
+ radial-gradient(ellipse at 49% 41%,#66334f 0%,#46253a 32%,transparent 70%),
+ radial-gradient(ellipse at 88% 15%,#68243d 0%,transparent 46%),#231221;
+ transition:opacity .23s ease-out;
+}
+.boot[hidden]{display:none}.boot.is-leaving{opacity:0;pointer-events:none}
+.boot::after{display:none}
+.boot[data-role=supervisor]{--boot-accent:#ebbd9f}
+.boot[data-role=pharma]{--boot-accent:#b4d4ee}
+.boot[data-role=derma]{--boot-accent:#efb5da}
+.boot[data-role=country]{--boot-accent:#f1c897}
+.boot-grid{position:absolute;inset:12px;border:1px solid #ffcfdd24;border-radius:19px;pointer-events:none;background:radial-gradient(circle at center,#fff1f8 1px,transparent 1.6px) 0 0/31px 31px;mask-image:radial-gradient(ellipse at center,transparent 25%,#0005 100%)}
+.boot-stage{width:min(100%,570px);position:relative;display:grid;justify-items:center;padding:8px 5px}
+.boot-reveal{width:min(100%,370px);aspect-ratio:360/190;position:relative;display:grid;place-items:center}
+.boot-orbits{position:absolute;width:100%;height:100%;inset:0;overflow:visible;animation:pella-orbit .94s cubic-bezier(.19,.72,.26,1) both}
+.boot-orbits ellipse{stroke:var(--boot-accent);stroke-opacity:.31;stroke-width:.8}
+.boot-gold-line{stroke:var(--boot-accent);stroke-opacity:.88;stroke-width:1.35;stroke-linecap:round;stroke-dasharray:340;animation:pella-line 1s cubic-bezier(.16,.7,.29,1) both}
+.boot-star{fill:var(--boot-accent);filter:drop-shadow(0 0 5px #ffd4e6);animation:pella-stars .85s ease-out both}
+.boot-star-two{animation-delay:.1s}.boot-star-three{animation-delay:.2s}
+.boot-logo{
+ width:min(66%,225px);aspect-ratio:2.13;display:grid;place-items:center;position:relative;overflow:hidden;
+ border-radius:23px;background:linear-gradient(150deg,#56334b,#2a192b);border:1px solid #ffd7e466;
+ box-shadow:0 22px 65px #170a16a6,0 0 0 5px #ffcdd424;animation:pella-logo .70s cubic-bezier(.16,.8,.25,1) both;
+}
+.boot .boot-logo img{display:block;width:76%;height:auto;max-height:81%;object-fit:contain}
+.boot-logo::after{content:"";height:160%;width:35%;position:absolute;top:-30%;left:-60%;transform:rotate(19deg);background:linear-gradient(90deg,transparent,#ffdbe647,transparent);animation:pella-sheen .77s .18s ease-out both}
+.boot-copy{display:grid;justify-items:center;gap:8px;animation:pella-copy .57s .27s cubic-bezier(.18,.78,.23,1) both}
+.boot-eyebrow{color:var(--boot-accent);font-size:clamp(.62rem,2.4vw,.78rem);font-weight:850;letter-spacing:.18em;display:flex;align-items:center;gap:8px}
+.boot-eyebrow i{display:block;width:4px;height:4px;border-radius:50%;background:currentColor}
+.boot #boot-name{color:var(--boot-light);font-size:clamp(1.55rem,5.8vw,3.15rem);letter-spacing:-.045em;line-height:1.06;font-weight:820;text-wrap:balance}
+.boot #boot-role{font-size:clamp(.73rem,3vw,.9rem);font-weight:700;line-height:1.3;color:#f9dde8;background:#fff1f50a;border:1px solid #ffd3e23b;border-radius:999px;padding:6px 12px}
+.boot-track{position:relative;overflow:hidden;border-radius:999px;background:#ffe6ee29;width:min(42%,148px);height:2px;margin-top:26px}
+.boot-track i{display:block;width:54%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,var(--boot-accent),#fff1f8);animation:pella-boot-progress 1s .1s ease-in-out infinite}
+.boot .boot-note{margin-top:8px;font-size:.68rem;letter-spacing:.07em;color:#edcddd}
+@keyframes pella-orbit{from{opacity:0;transform:rotate(-8deg) scale(.85)}to{opacity:1;transform:rotate(0) scale(1)}}
+@keyframes pella-line{from{stroke-dashoffset:340}to{stroke-dashoffset:0}}
+@keyframes pella-stars{0%,23%{opacity:0}66%{opacity:1}100%{opacity:.74}}
+@keyframes pella-logo{from{opacity:0;transform:translateY(7px) scale(.86)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes pella-sheen{to{left:130%}}
+@keyframes pella-copy{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pella-boot-progress{from{transform:translateX(-105%)}to{transform:translateX(190%)}}
+@media(max-height:430px){.boot-reveal{width:min(72vw,260px)}.boot-track{margin-top:14px}.boot-stage{padding-block:0}}
+@media(prefers-reduced-motion:reduce){.boot,.boot *,.boot *::after{animation:none!important;transition:none!important}.boot-track i{transform:translateX(40%)}}

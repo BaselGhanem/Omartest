@@ -4,8 +4,20 @@
 <meta name="theme-color" content="#a80f36"><meta name="robots" content="noindex,nofollow">
 <meta name="description" content="A synthetic pharmaceutical field sales demonstration for Jordan.">
 <title>Derma Pella Sales | Demo</title>
+<link rel="preload" as="image" href="./assets/pella-logo.png">
+<script>
+try {
+ const remembered=sessionStorage.getItem('pella-demo-role');
+ const requested=new URLSearchParams(location.search).get('role');
+ const roles=['mr','supervisor','pharma','derma','country'];
+ if(roles.includes(remembered)&&(!roles.includes(requested)||requested===remembered)){
+  document.documentElement.dataset.resume='pella';
+  setTimeout(()=>delete document.documentElement.dataset.resume,2500);
+ }
+} catch {}
+</script>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon-192.png"><link rel="apple-touch-icon" href="./assets/icon-192.png">
-<link rel="stylesheet" href="./styles.css?v=8"><script type="module" src="./app.mjs?v=8"></script>
+<link rel="stylesheet" href="./styles.css?v=9"><script type="module" src="./app.mjs?v=9"></script>
 </head><body>
 <section class="gate" id="gate">
  <div class="gate-story">
@@ -13,19 +25,41 @@
   <div class="story-body"><span class="demo-pill"><i></i> INTERACTIVE DEMO</span>
   <p class="eyebrow">JORDAN FIELD OPERATIONS</p><h1>Every pharmacy.<br>Every opportunity.</h1>
   <p class="story-copy">See how sales performance turns into the next best action for your field team.</p>
-  <div class="story-stats"><div><strong>300K</strong><span>Sample movements</span></div><div><strong>52</strong><span>Catalog products</span></div><div><strong>2025–26</strong><span>Two years of history</span></div></div></div>
-  <span class="story-foot">DERMA PELLA SALES · PRESENTATION EDITION</span>
+  <div class="story-stats"><div><strong>300K</strong><span>Sales movements</span></div><div><strong>52</strong><span>Catalog products</span></div><div><strong>2025–26</strong><span>Two years of history</span></div></div></div>
+  <span class="story-foot">DERMA PELLA SALES · JORDAN</span>
  </div>
  <main class="gate-form">
   <div class="gate-inner"><div class="gate-kicker"><span class="eyebrow">EMPLOYEE PORTAL</span><button class="button ghost" id="install-gate" type="button" hidden>Install app</button></div>
-  <h2>Choose a workspace</h2><p class="auth-copy">One demo account per role. Each sees a different slice of the same Jordan dataset.</p>
+  <h2>Choose a workspace</h2><p class="auth-copy">Choose a role to open its sales workspace.</p>
   <div class="role-grid" id="roles" role="group" aria-label="Employee role"></div>
   <form id="login" novalidate><label class="field" for="password">Demo passcode<input id="password" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Enter passcode" required></label>
   <p id="login-error" class="auth-warning" role="alert" hidden></p><button type="submit" id="enter" class="button primary">Enter workspace <span aria-hidden="true">→</span></button></form>
-  <p class="auth-note">Sample data only · Passcode is for the presentation, not access security.</p></div>
+ </div>
  </main>
 </section>
-<div class="boot" id="boot" role="status" hidden><img width="144" src="./assets/pella-logo.png" alt=""><strong>Preparing your workspace</strong><span>Loading the Jordan demo dataset</span></div>
+<div class="boot" id="boot" role="status" aria-live="polite" hidden>
+ <div class="boot-grid" aria-hidden="true"></div>
+ <div class="boot-stage">
+  <div class="boot-reveal" aria-hidden="true">
+   <svg class="boot-orbits" viewBox="0 0 360 190" fill="none">
+    <ellipse cx="180" cy="95" rx="162" ry="61" transform="rotate(-12 180 95)" />
+    <ellipse cx="180" cy="95" rx="153" ry="67" transform="rotate(15 180 95)" />
+    <path class="boot-gold-line" d="M28 105c31-63 171-91 271-58" />
+    <circle class="boot-star boot-star-one" cx="317" cy="50" r="3" />
+    <circle class="boot-star boot-star-two" cx="50" cy="129" r="2.5" />
+    <circle class="boot-star boot-star-three" cx="231" cy="161" r="2" />
+   </svg>
+   <div class="boot-logo"><img width="165" height="60" src="./assets/pella-logo.png" alt=""></div>
+  </div>
+  <div class="boot-copy">
+   <div class="boot-eyebrow">DERMA PELLA <i aria-hidden="true"></i> SALES WORKSPACE</div>
+   <strong id="boot-name">Welcome</strong>
+   <span id="boot-role" class="boot-role"></span>
+  </div>
+  <div class="boot-track" aria-hidden="true"><i></i></div>
+  <span class="boot-note">Preparing your dashboard</span>
+ </div>
+</div>
 <div class="shell" id="shell" hidden>
  <aside class="sidebar"><div class="brand"><img src="./assets/pella-logo.png" alt="Derma Pella"><span>SALES</span></div>
  <div class="side-caption">SALES WORKSPACE</div><nav id="sidebar-nav" aria-label="Workspace"></nav>
@@ -39,7 +73,7 @@
 
 </div>
 <dialog id="filter-dialog" class="filter-dialog" aria-labelledby="filter-title"><div class="sheet-head"><div><span class="eyebrow">SALES LENS</span><h2 id="filter-title">Filters</h2></div><button class="button ghost" type="button" data-close aria-label="Close filters">×</button></div><div class="filter-preview" id="filter-preview" role="status" aria-live="polite"></div><div id="filter-grid" class="filter-grid"></div><div class="filter-actions"><button class="button ghost" type="button" data-filter-reset>Clear selections</button><button class="button primary" id="apply-filters" type="button" data-apply>Apply filters</button></div></dialog>
-<dialog id="tour-dialog" class="filter-dialog tour-dialog" aria-labelledby="tour-title"><div class="sheet-head"><div><span class="eyebrow">PRESENTATION EDITION</span><h2 id="tour-title">Demo tour</h2></div><button class="button ghost round-close" type="button" data-tour-close aria-label="Close demo tour">×</button></div><div id="tour-body"></div></dialog>
+<dialog id="tour-dialog" class="filter-dialog tour-dialog" aria-labelledby="tour-title"><div class="sheet-head"><div><span class="eyebrow">WORKSPACE TOUR</span><h2 id="tour-title">Demo tour</h2></div><button class="button ghost round-close" type="button" data-tour-close aria-label="Close demo tour">×</button></div><div id="tour-body"></div></dialog>
 <dialog id="install-dialog" class="filter-dialog" aria-labelledby="install-title"><div class="sheet-head"><h2 id="install-title">Install Derma Pella Sales</h2><button class="button ghost" type="button" data-install-close aria-label="Close install instructions">×</button></div><p id="install-instructions"></p></dialog>
 <div id="live-status" class="sr-only" role="status" aria-live="polite"></div>
 </body></html>
