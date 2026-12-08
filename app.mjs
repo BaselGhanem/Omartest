@@ -168,8 +168,11 @@ function dashboard(){
  if(dashboardTab==='charts')return tabs+chartCollection();
  if(dashboardTab==='analysis')return tabs+roleMetrics(true)+roleAnalysis();
  if(dashboardTab==='movements')return tabs+panel('Sales movements','Latest sales and return lines.',movements(result.recent),exportButton('movements'));
- return tabs+roleMetrics()+`<div class="dash-grid overview-grid">${panel('Net sales trend','Compared with the matching prior-year period.',trend(result.trend))}
- ${panel(role==='country'?'Business unit leaders':role==='supervisor'?'Representative performance':buRole()?'Portfolio leaders':'Territory performance','Select a row to drill down.',rankings(),`<select class="compact-select" data-rank aria-label="Ranking dimension">${workspace().rank.map(v=>`<option value="${v}" ${rank===v?'selected':''}>${rankLabels[v]}</option>`).join('')}</select>`)}
+ const trendPanel=panel('Net sales trend','Compared with the matching prior-year period.',trend(result.trend));
+ if(role==='mr')return tabs+roleMetrics()+`<div class="dash-grid overview-grid territory-overview">${trendPanel}</div>
+ <div class="dash-grid territory-rank-grid" aria-label="Territory performance">${workspace().rank.map(dimension=>panel(`Net sales by ${rankLabels[dimension].toLowerCase()}`,'Select a row to drill down.',rankings(dimension))).join('')}</div>`;
+ return tabs+roleMetrics()+`<div class="dash-grid overview-grid">${trendPanel}
+ ${panel(role==='country'?'Business unit leaders':role==='supervisor'?'Representative performance':'Portfolio leaders','Select a row to drill down.',rankings(rank),`<select class="compact-select" data-rank aria-label="Ranking dimension">${workspace().rank.map(v=>`<option value="${v}" ${rank===v?'selected':''}>${rankLabels[v]}</option>`).join('')}</select>`)}
  </div>`;
 }
 function planChart(rows){
@@ -234,11 +237,11 @@ function trend(rows=[]){
  ${rows.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.net||0)}" r="3.5" fill="#b31741"><title>${E(p.label)}: ${E(money(p.net))}</title></circle>${i%stride===0?`<text x="${x(i)}" y="216" text-anchor="middle">${E(p.label)}</text>`:''}`).join('')}</svg>
  <div class="legend"><span>Selected period</span>${prior?'<span>Previous year</span>':''}</div></div>`;
 }
-function rankings(){
- const groups=(result.groups[rank]||[]).slice(0,8);
+function rankings(dimension){
+ const groups=(result.groups[dimension]||[]).slice(0,8);
  if(!groups.length)return empty('No groups match the current selection.');
  const max=Math.max(1,...groups.map(x=>Math.abs(x.net||0)));
- return `<div class="rankings">${groups.map((g,i)=>`<button type="button" class="rank-row" data-drill="${E(rank)}" data-value="${E(g.id)}"><span>${String(i+1).padStart(2,'0')}</span><div><strong>${E(g.label)}</strong><span class="rank-track"><i style="width:${Math.min(100,Math.abs(g.net||0)/max*100)}%"></i></span></div><b>${E(money(g.net))}</b></button>`).join('')}</div>`;
+ return `<div class="rankings">${groups.map((g,i)=>`<button type="button" class="rank-row" data-drill="${E(dimension)}" data-value="${E(g.id)}"><span>${String(i+1).padStart(2,'0')}</span><div><strong>${E(g.label)}</strong><span class="rank-track"><i style="width:${Math.min(100,Math.abs(g.net||0)/max*100)}%"></i></span></div><b>${E(money(g.net))}</b></button>`).join('')}</div>`;
 }
 function movements(rows=[]){
  return rows.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Pharmacy</th><th>Product</th><th>Area</th><th>Net units</th><th>Bonus</th>${buRole()?'<th>Bonus %</th>':''}<th>Net sales</th></tr></thead><tbody>${rows.slice(0,15).map(r=>`<tr><td>${E(r.date)}</td><td>${E(r.customer)}</td><td>${E(r.product)}</td><td>${E(r.area)}</td><td>${E(units(r.units))}</td><td>${E(units(r.bonus))}</td>${buRole()?`<td>${E(pct(r.units>0?r.bonus/r.units:null))}</td>`:''}<td>${E(money(r.value))}</td></tr>`).join('')}</tbody></table></div>`:empty('Try another period or clear narrower filters.');
