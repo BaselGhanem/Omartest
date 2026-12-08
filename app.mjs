@@ -131,9 +131,9 @@ async function enter(id,remember=true){
   if(!data){data=generateDataset();analytics=createAnalytics(data)}
   refresh();$('shell').hidden=false;if(remember)session.set(role);
   if(!reduced){
-   await pauseFor(Math.max(0,700-(performance.now()-shown)));
+   await pauseFor(Math.max(0,1900-(performance.now()-shown)));
    boot.classList.add('is-leaving');
-   await pauseFor(160);
+   await pauseFor(240);
   }
  }catch(error){
   console.error(error);$('shell').hidden=true;$('gate').hidden=false;$('login-error').hidden=false;$('login-error').textContent='The demo could not load. Refresh and try again.';

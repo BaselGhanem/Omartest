@@ -644,7 +644,7 @@ html[data-resume="pella"] #gate{visibility:hidden}
  color:var(--boot-light);background:
  radial-gradient(ellipse at 49% 41%,#66334f 0%,#46253a 32%,transparent 70%),
  radial-gradient(ellipse at 88% 15%,#68243d 0%,transparent 46%),#231221;
- transition:opacity .15s ease-out;
+ transition:opacity .23s ease-out;
 }
 .boot[hidden]{display:none}.boot.is-leaving{opacity:0;pointer-events:none}
 .boot::after{display:none}
@@ -655,19 +655,19 @@ html[data-resume="pella"] #gate{visibility:hidden}
 .boot-grid{position:absolute;inset:12px;border:1px solid #ffcfdd24;border-radius:19px;pointer-events:none;background:radial-gradient(circle at center,#fff1f8 1px,transparent 1.6px) 0 0/31px 31px;mask-image:radial-gradient(ellipse at center,transparent 25%,#0005 100%)}
 .boot-stage{width:min(100%,570px);position:relative;display:grid;justify-items:center;padding:8px 5px}
 .boot-reveal{width:min(100%,370px);aspect-ratio:360/190;position:relative;display:grid;place-items:center}
-.boot-orbits{position:absolute;width:100%;height:100%;inset:0;overflow:visible;animation:pella-orbit .55s cubic-bezier(.19,.72,.26,1) both}
+.boot-orbits{position:absolute;width:100%;height:100%;inset:0;overflow:visible;animation:pella-orbit 1s cubic-bezier(.19,.72,.26,1) both}
 .boot-orbits ellipse{stroke:var(--boot-accent);stroke-opacity:.31;stroke-width:.8}
-.boot-gold-line{stroke:var(--boot-accent);stroke-opacity:.88;stroke-width:1.35;stroke-linecap:round;stroke-dasharray:340;animation:pella-line .59s cubic-bezier(.16,.7,.29,1) both}
-.boot-star{fill:var(--boot-accent);filter:drop-shadow(0 0 5px #ffd4e6);animation:pella-stars .50s ease-out both}
+.boot-gold-line{stroke:var(--boot-accent);stroke-opacity:.88;stroke-width:1.35;stroke-linecap:round;stroke-dasharray:340;animation:pella-line 1.09s cubic-bezier(.16,.7,.29,1) both}
+.boot-star{fill:var(--boot-accent);filter:drop-shadow(0 0 5px #ffd4e6);animation:pella-stars .92s ease-out both}
 .boot-star-two{animation-delay:.1s}.boot-star-three{animation-delay:.2s}
 .boot-logo{
  width:min(66%,225px);aspect-ratio:2.13;display:grid;place-items:center;position:relative;overflow:hidden;
  border-radius:23px;background:linear-gradient(150deg,#56334b,#2a192b);border:1px solid #ffd7e466;
- box-shadow:0 22px 65px #170a16a6,0 0 0 5px #ffcdd424;animation:pella-logo .43s cubic-bezier(.16,.8,.25,1) both;
+ box-shadow:0 22px 65px #170a16a6,0 0 0 5px #ffcdd424;animation:pella-logo .73s cubic-bezier(.16,.8,.25,1) both;
 }
 .boot .boot-logo img{display:block;width:76%;height:auto;max-height:81%;object-fit:contain}
-.boot-logo::after{content:"";height:160%;width:35%;position:absolute;top:-30%;left:-60%;transform:rotate(19deg);background:linear-gradient(90deg,transparent,#ffdbe647,transparent);animation:pella-sheen .48s .10s ease-out both}
-.boot-copy{display:grid;justify-items:center;gap:8px;animation:pella-copy .35s .13s cubic-bezier(.18,.78,.23,1) both}
+.boot-logo::after{content:"";height:160%;width:35%;position:absolute;top:-30%;left:-60%;transform:rotate(19deg);background:linear-gradient(90deg,transparent,#ffdbe647,transparent);animation:pella-sheen .76s .16s ease-out both}
+.boot-copy{display:grid;justify-items:center;gap:8px;animation:pella-copy .55s .30s cubic-bezier(.18,.78,.23,1) both}
 .boot-eyebrow{color:var(--boot-accent);font-size:clamp(.62rem,2.4vw,.78rem);font-weight:850;letter-spacing:.18em;display:flex;align-items:center;gap:8px}
 .boot-eyebrow i{display:block;width:4px;height:4px;border-radius:50%;background:currentColor}
 .boot #boot-name{color:var(--boot-light);font-size:clamp(1.55rem,5.8vw,3.15rem);letter-spacing:-.045em;line-height:1.06;font-weight:820;text-wrap:balance}
