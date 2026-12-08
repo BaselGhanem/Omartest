@@ -556,3 +556,41 @@ body{background:#faf8f7;color:var(--pella-ink)}
 .dash-grid.territory-rank-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
 @media(max-width:1050px){.dash-grid.territory-rank-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:690px){.dash-grid.territory-rank-grid{grid-template-columns:minmax(0,1fr)}}
+/* Distinct reading modes: raked product bars, zero-based area columns, and account leaders. */
+.dash-grid.territory-rank-grid{align-items:stretch}
+.insight-panel{--insight:#9e224c;--tint:#faeaf1;display:flex;flex-direction:column;min-width:0;background:linear-gradient(150deg,var(--tint),#fffdfc 37%);border-top:3px solid var(--insight)}
+.insight-areas{--insight:#375986;--tint:#eaf2fa}.insight-pharmacies{--insight:#196756;--tint:#e7f4ee}
+.insight-header{margin-bottom:13px}.insight-header>span{font-size:.63rem;letter-spacing:.13em;font-weight:850;color:var(--insight)}
+.insight-header h2{font-size:clamp(1.05rem,1.6vw,1.35rem);margin:4px 0 3px}.insight-header p{margin:0;color:#625c68;font-size:.75rem}
+.insight-products .rank-track{height:6px}.insight-products .rank-track i{background:linear-gradient(90deg,#9e224c,#e45482)}.insight-products .rank-track i[data-negative]{background:#5c5266}
+.area-plot{height:122px;display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:5px;position:relative;border-radius:12px;padding:7px 7px 0;background:repeating-linear-gradient(to top,#e7edf4 0 1px,transparent 1px 27px),#f5f8fc;margin:0 0 9px}
+.area-column{width:100%;min-width:0;position:relative;cursor:pointer;border:0;background:transparent;color:#344f72;padding:0 0 20px;background:linear-gradient(to top,transparent calc(20px + (100% - 20px) * 0),transparent 0)}
+.area-column i{position:absolute;left:20%;right:20%;bottom:calc(20px + (100% - 20px) * 0);inset-inline:21%;height:var(--height);bottom:var(--base);border-radius:6px 6px 3px 3px;background:linear-gradient(0deg,#3f628c,#81a2cc);pointer-events:none}
+.area-column.negative i{background:linear-gradient(0deg,#c66d81,#97314c)}
+.area-column span{position:absolute;inset:auto 0 2px;line-height:14px;text-align:center;font-size:.64rem;font-weight:750;background:#f5f8fc}
+.area-column:hover i,.area-column:focus-visible i{filter:brightness(1.16)}
+.area-key,.pharmacy-leaders{display:grid;gap:3px}
+.area-key button,.pharmacy-line{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:6px;text-align:left;padding:6px 0;min-width:0;background:transparent;border:0;border-bottom:1px solid #eeedf0;color:#242635;cursor:pointer;font-size:.72rem}
+.area-key small,.pharmacy-line small{font-weight:800;color:var(--insight);text-align:center}.area-key strong,.pharmacy-line strong{overflow-wrap:anywhere}.area-key b,.pharmacy-line b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.area-key button:hover,.pharmacy-line:hover{background:var(--tint);border-radius:5px}
+.pharmacy-feature{gap:3px;display:grid;text-align:left;min-width:0;padding:11px 13px;margin-bottom:5px;border:0;border-radius:12px;background:linear-gradient(120deg,#184e44,#237362);color:#fff;cursor:pointer}
+.pharmacy-feature span{letter-spacing:.12em;color:#bce8d8;font-size:.62rem;font-weight:800}.pharmacy-feature strong{font-size:.84rem;overflow-wrap:anywhere}.pharmacy-feature b{font-size:1.2rem;letter-spacing:-.03em}.pharmacy-feature:hover{background:#216e5e}
+.view:has(.period-dock){padding-bottom:92px}
+.period-dock{position:fixed;z-index:30;inset:auto max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) auto;width:max-content;max-width:calc(100vw - 28px);display:grid;justify-items:end;gap:8px;pointer-events:none}
+.period-fabs,.floating-filters{pointer-events:auto}
+.period-fabs{display:flex;gap:4px;padding:4px;background:#311d2b;border:1px solid #593d51;border-radius:999px;box-shadow:0 9px 25px #2b132c54}
+.period-fabs button{min-width:65px;min-height:42px;border:1px solid transparent;border-radius:999px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:5px;background:transparent;color:#f9edf4;font-size:.74rem;letter-spacing:.05em;font-weight:850;cursor:pointer;transition:background .2s,transform .2s,border-color .2s}
+.period-fabs button[aria-pressed=true]{background:#fff2f7;border-color:#f9cfdf;color:#762344}.period-fabs button:hover{transform:translateY(-2px)}.fab-indicator{color:#dd9fb7}.period-fabs button[aria-pressed=true] .fab-indicator{color:#9f2455;animation:fab-in .24s ease-out}
+@keyframes fab-in{from{transform:scale(.5);opacity:.45}to{transform:scale(1);opacity:1}}
+.floating-filters{display:grid;justify-items:end;gap:5px;max-width:min(290px,calc(100vw - 30px))}
+.floating-chip,.floating-filters summary{width:max-content;max-width:100%;border:1px solid #e7cbd6;border-radius:999px;background:#fffdfc;color:#66273e;padding:7px 9px;box-shadow:0 4px 14px #491c301e;font-size:.71rem;font-weight:650;text-align:left;cursor:pointer}
+.floating-chip{display:flex;align-items:center;gap:7px}.floating-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.floating-chip b{display:grid;place-items:center;min-width:17px;height:17px;border-radius:50%;background:#f7e5ec}.floating-chip:hover{border-color:#ad315b}.floating-chip:hover b{background:#9e224c;color:#fff}.floating-filters details>div{display:grid;justify-items:end;gap:4px;max-height:24vh;overflow:auto;padding:3px}
+.floating-filters details[open]{display:flex;flex-direction:column-reverse;align-items:end}
+.sales-tooltip{position:fixed;z-index:60;pointer-events:none;max-width:min(300px,calc(100vw - 20px));padding:8px 10px;border-radius:8px;background:#2e1d2c;color:#fff7fb;box-shadow:0 6px 20px #240c273d;font-size:.72rem;line-height:1.45;white-space:pre-line}
+@media(max-width:780px){.period-dock{inset:auto max(11px,env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) auto}.view:has(.period-dock){padding-bottom:155px}.period-fabs button{min-height:44px}.floating-chip{min-height:32px}}
+@media(prefers-reduced-motion:reduce){.period-fabs button,.fab-indicator{animation:none!important;transition:none}}
+.area-plot{height:128px;padding-bottom:18px}
+.area-plot:before{content:"";height:1px;position:absolute;left:7px;right:7px;bottom:calc(18px + (100% - 25px)*var(--zero-ratio));background:#8299b4;pointer-events:none}
+.area-column{padding:0;background:transparent}
+.area-column i{bottom:var(--base);height:var(--height)}
+.area-column span{bottom:-17px}
