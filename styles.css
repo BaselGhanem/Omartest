@@ -619,3 +619,17 @@ body{background:#faf8f7;color:var(--pella-ink)}
  .directory-grid{grid-template-columns:minmax(0,1fr)}
  .trend-guide{font-size:.67rem}
 }
+
+/* Open the pharmacy directly from the type-ahead results. */
+.directory-search-wrap{max-width:720px;margin-bottom:14px}
+.directory-search-wrap .field{margin:0}
+.directory-search-wrap input{width:100%;min-height:46px;font-size:1rem}
+.directory-hint{font-size:.75rem;color:#635a67;margin:9px 0 0}
+.directory-results{padding:0;list-style:none;display:grid;gap:4px;margin:6px 0 10px}
+.directory-results button{width:100%;display:grid;grid-template-columns:33px minmax(0,1fr) 15px;align-items:center;text-align:left;gap:9px;padding:7px 10px;min-height:52px;border:1px solid #ede1e7;border-radius:9px;background:#fffdfc;color:#311d2b;cursor:pointer}
+.directory-results button:is(:hover,:focus-visible){border-color:#a3335e;background:#fff3f8}
+.directory-results button strong,.directory-results button small{display:block;overflow-wrap:anywhere}
+.directory-results button small{font-size:.71rem;color:#675c67;margin-top:2px}
+.directory-result-icon{place-self:center;place-items:center;display:grid;width:32px;height:32px;border-radius:10px;background:#f8e9ef;color:#93274c}
+.directory-result-icon svg{width:17px;height:17px}
+.directory-arrow{color:#93274c;font-size:1.25rem;text-align:center}

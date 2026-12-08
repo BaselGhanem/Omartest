@@ -1,8 +1,9 @@
-import {generateDataset} from './data.mjs?v=7';
+import {generateDataset} from './data.mjs?v=8';
 import {createAnalytics} from './analytics.mjs?v=3';
 
 const $=id=>document.getElementById(id);
 const searchKey=value=>String(value??'').toLowerCase().normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').trim();
+const directoryPageSize=12;
 const arabicName=value=>`<bdi lang="ar">${E(value)}</bdi>`;
 const E=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const fmt=new Intl.NumberFormat('en-JO',{maximumFractionDigits:0});
@@ -98,7 +99,7 @@ const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','N
 const initial=()=>({year:2026,period:'YTD',month:12});
 let data, analytics, result, baseResult, role='country', page='dashboard', rank='item', linePage=1, scenario='';
 let filters=initial(), filterDraft=null, search='', order='net', ascending=false, prompt=null, saved={};
-let dashboardTab='overview',quickOpen=false,directorySearch='';
+let dashboardTab='overview',quickOpen=false,directorySearch='',directoryLimit=directoryPageSize;
 const session={get(){try{return sessionStorage.getItem('pella-demo-role')}catch{}},set(v){try{v?sessionStorage.setItem('pella-demo-role',v):sessionStorage.removeItem('pella-demo-role')}catch{}}};
 const roleEntry=()=>data?.roles.find(x=>x.id===role);
 const labelFor=k=>roleEntry()?.label||roleSeeds.find(x=>x[0]===k)?.[1]||k;
@@ -112,7 +113,7 @@ function navView(){
 
 }
 async function enter(id,remember=true){
- role=id; filters={...initial(),...saved[id]};page='dashboard';dashboardTab='overview';quickOpen=false;resetRank();roleRoute(id);linePage=1;scenario=''; search='';
+ role=id; directorySearch=''; directoryLimit=directoryPageSize; filters={...initial(),...saved[id]};page='dashboard';dashboardTab='overview';quickOpen=false;resetRank();roleRoute(id);linePage=1;scenario=''; search='';
  $('gate').hidden=true;$('boot').hidden=false;
  // Let the browser paint the loading scene before building the local dataset.
  await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
@@ -323,11 +324,23 @@ function listRows(rows,kind){
  return `<div class="table-tools"><label class="field">Search pharmacies<input data-search dir="auto" type="search" value="${E(search)}" placeholder="Search by pharmacy or area"></label><span aria-live="polite">${units(visible.length)} matches</span></div>`+
  (sorted.length?`<div class="table-wrap account-table" tabindex="0" role="region" aria-label="Pharmacy results table"><table><thead><tr><th>${head('label','Pharmacy')}</th><th>Area</th>${teamView?'<th>Representative</th>':''}${kind==='follow'?'<th>Reason</th>':''}<th>${head('previous','Prior sales')}</th><th>${head('potential','Potential')}</th><th>${head('net','Net sales')}</th></tr></thead><tbody>${sorted.slice((linePage-1)*size,linePage*size).map(r=>`<tr><td><button type="button" class="text-link" data-customer="${E(r.id)}">${arabicName(r.label)}</button></td><td>${E(r.area)}</td>${teamView?`<td>${E(r.rep||'—')}</td>`:''}${kind==='follow'?'<td><span class="badge">'+E(r.reason||'Review')+'</span></td>':''}<td>${E(money(r.previous))}</td><td>${E(money(r.potential))}</td><td>${E(money(r.net))}</td></tr>`).join('')}</tbody></table></div><div class="pager"><button class="button ghost" type="button" data-step="-1" ${linePage===1?'disabled':''}>Previous</button><span>${linePage} of ${max}</span><button class="button ghost" type="button" data-step="1" ${linePage===max?'disabled':''}>Next</button></div>`:empty('No pharmacies match this view.'));
 }
+function directoryResults(){
+ const needle=searchKey(directorySearch);
+ if(needle.replace(/\s/g,'').length<2)return '<p class="directory-hint" role="status">Type at least two characters to see matching pharmacies.</p>';
+ const list=(baseResult?.facets?.customer||[]).filter(c=>searchKey(c.label).includes(needle));
+ const matches=list.slice(0,directoryLimit);
+ return `<p class="directory-count" role="status">${list.length?`${units(list.length)} matching pharmacies`:'No matching pharmacies in your current filters.'}</p>
+ ${matches.length?`<ul class="directory-results" aria-label="Matching pharmacies">${matches.map(c=>{
+ const pharmacy=data.customers.find(x=>x.id===c.value);
+ return `<li><button type="button" data-directory-choice="${E(c.value)}"><span class="directory-result-icon" aria-hidden="true">${icon('customer')}</span><span><strong>${arabicName(c.label)}</strong><small>${E(pharmacy?.area||'')}${pharmacy?.governorate&&pharmacy.governorate!==pharmacy.area?` · ${E(pharmacy.governorate)}`:''}</small></span><span class="directory-arrow" aria-hidden="true">›</span></button></li>`;
+ }).join('')}</ul>`:''}
+ ${list.length>directoryLimit?`<button type="button" class="button ghost" data-directory-more>Show more</button>`:''}`;
+}
 function customer(){
- const all=baseResult?.facets?.customer||[], needle=searchKey(directorySearch);
- const list=all.filter(c=>!needle||searchKey(c.label).includes(needle)||c.value===filters.customer);
  const selected=result.profile;
- const select=`<div class="directory-grid"><label class="field">Search by name<input data-directory-search type="search" dir="auto" value="${E(directorySearch)}" placeholder="Type a pharmacy name"></label><label class="field profile-picker">Choose a pharmacy<select data-customer-select aria-label="Choose a pharmacy"><option value="">Select a pharmacy…</option>${list.map(c=>`<option value="${E(c.value)}" ${c.value===filters.customer?'selected':''}>${E(c.label)}</option>`) .join('')}</select></label></div><p class="directory-count" aria-live="polite">${units(list.length)} matching pharmacies</p>`;
+ const select=`<div class="directory-search-wrap">
+ <label class="field">Search pharmacies<input data-directory-search type="search" dir="auto" value="${E(directorySearch)}" placeholder="Type a pharmacy name" autocomplete="off" aria-controls="directory-results"></label>
+ <div id="directory-results">${directoryResults()}</div></div>`;
  if(!selected)return panel('Customer directory','Select a pharmacy in your current role and territory.',select);
  const owner=data.reps.find(r=>r.id===selected.repId),k=result.kpis;
  return panel(selected.name,`${selected.area} · ${selected.governorate} · ${selected.segment} · ${owner?.name||''}`,select+`<div class="profile-summary summary-grid">${kpi('Net sales',money(k.net),'Selected period')}${kpi('Prior sales',money(k.previous),signed(k.growth))}${kpi('Purchase lines',units(k.transactions),'Returns included')}</div>`)
@@ -484,6 +497,12 @@ document.addEventListener('click',e=>{
  if(d.filterReset!==undefined&&filterDraft){filterDraft=periodOnly(filterDraft);filterView();return}
  if(d.apply!==undefined){applyFilters();return}
  if(!analytics)return;
+ if(d.directoryChoice){openDirectoryResult(d.directoryChoice);return}
+ if(d.directoryMore!==undefined){
+  const at=directoryLimit;directoryLimit+=directoryPageSize;
+  updateDirectory();$('directory-results')?.querySelectorAll('[data-directory-choice]')[at]?.focus();
+  return;
+ }
  if(d.page)goto(d.page);
  else if(d.period){dataChange({period:d.period});$('view').querySelector(`[data-period="${d.period}"]`)?.focus({preventScroll:true})}
  else if(d.scenario){$('tour-dialog').close();useScenario(d.scenario)}
@@ -505,15 +524,36 @@ document.addEventListener('change',e=>{
  else if(d.month!==undefined&&filterDraft){filterDraft.month=Number(el.value);filterView()}
  else if(d.facet&&filterDraft){filterDraft[d.facet]=el.value;filterView()}
  else if(d.quickFacet)dataChange({[d.quickFacet]:el.value});
- else if(d.customerSelect!==undefined)dataChange({customer:el.value});
  else if(d.rank!==undefined){rank=el.value;render()}
+});
+function updateDirectory(){
+ const host=$('directory-results');
+ if(host)host.innerHTML=directoryResults();
+}
+function openDirectoryResult(id){
+ if(!(baseResult?.facets?.customer||[]).some(c=>c.value===id))return;
+ directorySearch='';directoryLimit=directoryPageSize;
+ dataChange({customer:id});
+ const heading=$('view').querySelector('h2');
+ if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
+}
+document.addEventListener('compositionend',e=>{
+ if(e.target.matches?.('[data-directory-search]')){directorySearch=e.target.value;updateDirectory()}
+});
+document.addEventListener('keydown',e=>{
+ if(e.isComposing)return;
+ const input=e.target.matches?.('[data-directory-search]'), choice=e.target.closest?.('[data-directory-choice]');
+ if(!input&&!choice)return;
+ const matches=Array.from($('directory-results')?.querySelectorAll('[data-directory-choice]')||[]);
+ if(input&&matches.length&&e.key==='Enter'){e.preventDefault();openDirectoryResult(matches[0].dataset.directoryChoice)}
+ else if(e.key==='ArrowDown'&&matches.length){e.preventDefault();matches[Math.min(matches.length-1,choice?matches.indexOf(choice)+1:0)]?.focus()}
+ else if(e.key==='ArrowUp'&&choice){e.preventDefault();const i=matches.indexOf(choice);(i>0?matches[i-1]:$('view').querySelector('[data-directory-search]'))?.focus()}
 });
 document.addEventListener('input',e=>{
  const el=e.target;
  if(el.matches('[data-directory-search]')){
-  directorySearch=el.value;const pos=el.selectionStart;render();
-  const next=$('view').querySelector('[data-directory-search]');next?.focus({preventScroll:true});
-  if(pos!=null)try{next?.setSelectionRange(pos,pos)}catch{}
+  directorySearch=el.value;directoryLimit=directoryPageSize;
+  if(!e.isComposing)updateDirectory();
   return;
  }
  if(el.matches('[data-search]')){
