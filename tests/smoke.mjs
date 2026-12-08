@@ -33,3 +33,23 @@ for(const {id} of data.roles){
  assert.ok(view.facets.customer.every(x=>x.label.startsWith('صيدلية ')));
 }
 console.log('PASS 1,200 distinct Arabic-only pharmacy names, no digits, all five role scopes');
+
+const all=query('country',{year:2026,period:'FULL'});
+assert.equal(all.movementStats().count,150000);
+assert.equal(all.movementStats().net,all.kpis.net);
+assert.deepEqual(all.movementMonths,[1,2,3,4,5,6,7,8,9,10,11,12]);
+const firstPage=[...all.movementRows(0,0,50)], lastPage=[...all.movementRows(0,149950,50)];
+assert.equal(firstPage.length+lastPage.length,100);
+assert.equal(firstPage[0].date,'2026-12-31');
+assert.equal(lastPage.at(-1).date,'2026-01-01');
+for(const m of all.movementMonths){
+ let count=0,fils=0;
+ for(const row of all.movementRows(m)){count++;fils+=Math.round(row.value*1000);assert.equal(Number(row.date.slice(5,7)),m)}
+ assert.equal(count,all.movementStats(m).count);
+ assert.equal(fils,Math.round(all.movementStats(m).net*1000));
+}
+const filtered=query('mr',{year:2026,period:'YTD',month:12,customer:'PH-0021',area:"Tla' Al Ali"});
+assert.equal([...filtered.movementRows()].length,filtered.kpis.transactions);
+assert(filtered.kpis.transactions>64);
+assert([...filtered.movementRows()].every(r=>r.customerId==='PH-0021'&&r.date<='2026-12-07'));
+console.log('PASS full movements, pagination, month reconciliation and pharmacy drill-down');

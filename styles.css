@@ -684,3 +684,17 @@ html[data-resume="pella"] #gate{visibility:hidden}
 @keyframes pella-boot-progress{from{transform:translateX(-105%)}to{transform:translateX(190%)}}
 @media(max-height:430px){.boot-reveal{width:min(72vw,260px)}.boot-track{margin-top:14px}.boot-stage{padding-block:0}}
 @media(prefers-reduced-motion:reduce){.boot,.boot *,.boot *::after{animation:none!important;transition:none!important}.boot-track i{transform:translateX(40%)}}
+
+/* Full movement ledger: filter and counts stay close to the table. */
+.movement-tools{display:flex;align-items:end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.movement-tools .field{margin:0;min-width:min(100%,225px)}
+.movement-count{color:#605361;font-size:.76rem;margin:0;padding:8px 0}.movement-count strong{color:#432d43;font-variant-numeric:tabular-nums}
+.movement-pages{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap;margin-top:12px}
+.movement-page-number{display:flex;align-items:center;gap:5px;font-size:.75rem;font-variant-numeric:tabular-nums;color:#504756}
+.movement-page-number input{width:70px;min-height:34px;text-align:center}
+.excel-export{border:1px solid #bad9cb;background:#ebf7f0;color:#1a5a44;white-space:nowrap}
+.excel-export:is(:hover,:focus-visible){background:#deefe6;color:#103e2d;border-color:#6fa38e}
+.excel-export span{font-size:1rem;margin-right:2px}
+@media(max-width:580px){.movement-tools{gap:0}.movement-tools .field{width:100%}.movement-pages{justify-content:center}.movement-pages .button{min-height:36px;padding-inline:8px}.movement-page-number input{width:60px}}
+.export-notice{position:fixed;z-index:54;top:max(65px,calc(env(safe-area-inset-top) + 52px));right:15px;max-width:calc(100vw - 30px);padding:10px 14px;border-radius:10px;background:#193e34;color:#f0fff8;font-size:.8rem;font-weight:700;box-shadow:0 8px 24px #18282136}
+.export-notice.error{background:#75263d}

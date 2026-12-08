@@ -1,9 +1,10 @@
 import {generateDataset} from './data.mjs?v=8';
-import {createAnalytics} from './analytics.mjs?v=3';
+import {createAnalytics} from './analytics.mjs?v=4';
 
 const $=id=>document.getElementById(id);
 const searchKey=value=>String(value??'').toLowerCase().normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').trim();
 const directoryPageSize=12;
+const movementPageSize=50;
 const arabicName=value=>`<bdi lang="ar">${E(value)}</bdi>`;
 const E=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const fmt=new Intl.NumberFormat('en-JO',{maximumFractionDigits:0});
@@ -100,6 +101,7 @@ const initial=()=>({year:2026,period:'YTD',month:12});
 let data, analytics, result, baseResult, role='country', page='dashboard', rank='item', linePage=1, scenario='';
 let filters=initial(), filterDraft=null, search='', order='net', ascending=false, prompt=null, saved={};
 let dashboardTab='overview',quickOpen=false,directorySearch='',directoryLimit=directoryPageSize;
+let movementPage=1,movementMonth=0,exporting=false;
 const session={get(){try{return sessionStorage.getItem('pella-demo-role')}catch{}},set(v){try{v?sessionStorage.setItem('pella-demo-role',v):sessionStorage.removeItem('pella-demo-role')}catch{}}};
 const roleEntry=()=>data?.roles.find(x=>x.id===role);
 const labelFor=k=>roleEntry()?.label||roleSeeds.find(x=>x[0]===k)?.[1]||k;
@@ -117,7 +119,7 @@ async function enter(id,remember=true){
  const seed=roleSeeds.find(x=>x[0]===id), boot=$('boot');
  if(!seed||!boot.hidden)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- role=id; directorySearch=''; directoryLimit=directoryPageSize; filters={...initial(),...saved[id]};page='dashboard';dashboardTab='overview';quickOpen=false;resetRank();roleRoute(id);linePage=1;scenario=''; search='';
+ role=id; movementPage=1;movementMonth=0; directorySearch=''; directoryLimit=directoryPageSize; filters={...initial(),...saved[id]};page='dashboard';dashboardTab='overview';quickOpen=false;resetRank();roleRoute(id);linePage=1;scenario=''; search='';
  boot.dataset.role=id;
  $('boot-name').textContent=(remember?'Welcome, ':'Welcome back, ')+seed[3];
  $('boot-role').textContent=seed[1];
@@ -155,7 +157,7 @@ function refresh({keepScroll=true}={}){
  if(keepScroll&&window.scrollY!==before)window.scrollTo(0,before);
 }
 function dataChange(patch){
- filters={...filters,...patch};linePage=1;refresh();
+ filters={...filters,...patch};linePage=1;movementPage=1;refresh();
 }
 function panel(title,sub,content,extra=''){return `<section class="panel"><div class="panel-head"><div><h2>${/^صيدلية /.test(title)?arabicName(title):E(title)}</h2><p>${E(sub)}</p></div>${extra}</div>${content}</section>`}
 function kpi(label,value,sub,variant=''){return `<div class="kpi ${variant}"><span>${E(label)}</span><strong>${E(value)}</strong><small>${E(sub)}</small></div>`}
@@ -189,7 +191,7 @@ function dashboard(){
  const tabs=`<nav class="dashboard-tabs" aria-label="Dashboard sections">${dashboardTabs.map(([id,title])=>`<button type="button" data-tab="${id}" aria-pressed="${dashboardTab===id}">${title}</button>`).join('')}</nav>`;
  if(dashboardTab==='charts')return tabs+chartCollection();
  if(dashboardTab==='analysis')return tabs+roleMetrics(true)+roleAnalysis()+additionalRanking();
- if(dashboardTab==='movements')return tabs+panel('Sales movements','Latest sales and return lines.',movements(result.recent),exportButton('movements'));
+ if(dashboardTab==='movements')return tabs+movementPanel('Sales movements');
  const trendPanel=panel('Net sales trend',result.kpis.previous==null?'Net sales over the selected period. No prior-year data available.':'Compared with the matching prior-year period.',trend(result.trend));
  return tabs+roleMetrics()+`<div class="dash-grid overview-grid territory-overview">${trendPanel}</div>
  <div class="dash-grid territory-rank-grid" aria-label="Sales breakdown">${salesBreakdown()}</div>`;
@@ -304,9 +306,26 @@ function salesBreakdown(){
  ].map(([key,kicker,sub,body])=>`<section class="panel insight-panel insight-${key}"><header class="insight-header"><span>${kicker}</span><h2>Net sales by ${key}</h2><p>${sub}</p></header>${body}</section>`).join('');
 }
 function movements(rows=[]){
- return rows.length?`<div class="table-wrap movement-table" tabindex="0" role="region" aria-label="Sales movements table"><table><thead><tr><th>Date</th><th>Pharmacy</th><th>Product</th><th>Area</th><th>Net units</th><th>Bonus</th>${buRole()?'<th>Bonus %</th>':''}<th>Net sales</th></tr></thead><tbody>${rows.slice(0,15).map(r=>`<tr><td>${E(r.date)}</td><td>${arabicName(r.customer)}</td><td>${E(r.product)}</td><td>${E(r.area)}</td><td>${E(units(r.units))}</td><td>${E(units(r.bonus))}</td>${buRole()?`<td>${E(pct(r.units>0?r.bonus/r.units:null))}</td>`:''}<td>${E(money(r.value))}</td></tr>`).join('')}</tbody></table></div>`:empty('Try another period or clear narrower filters.');
+ return rows.length?`<div class="table-wrap movement-table" tabindex="0" role="region" aria-label="Sales movements table"><table><thead><tr><th>Date</th><th>Pharmacy</th><th>Product</th><th>Area</th><th>Net units</th><th>Bonus</th>${buRole()?'<th>Bonus %</th>':''}<th>Net sales</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${E(r.date)}</td><td>${arabicName(r.customer)}</td><td>${E(r.product)}</td><td>${E(r.area)}</td><td>${E(units(r.units))}</td><td>${E(units(r.bonus))}</td>${buRole()?`<td>${E(pct(r.units>0?r.bonus/r.units:null))}</td>`:''}<td>${E(money(r.value))}</td></tr>`).join('')}</tbody></table></div>`:empty('Try another period or clear narrower filters.');
 }
-function exportButton(kind){return `<button type="button" class="button ghost" data-export="${kind}">Export CSV</button>`}
+function exportButton(kind){return `<button type="button" class="button excel-export" data-export="${kind}" ${exporting?'disabled':''}><span aria-hidden="true">↧</span> ${exporting?'Preparing Excel…':'Export Excel'}</button>`}
+function movementPanel(title){
+ if(movementMonth&&!result.movementMonths.includes(movementMonth))movementMonth=0;
+ const stats=result.movementStats(movementMonth),pages=Math.max(1,Math.ceil(stats.count/movementPageSize));
+ movementPage=Math.min(pages,Math.max(1,movementPage));
+ const start=(movementPage-1)*movementPageSize;
+ const rows=Array.from(result.movementRows(movementMonth,start,movementPageSize));
+ const controls=`<div class="movement-tools"><label class="field">Month<select data-movement-month aria-label="Movement month"><option value="0">${result.movementMonths.length===1?'Current period':'All months in reporting period'}</option>${result.movementMonths.map(m=>`<option value="${m}" ${movementMonth===m?'selected':''}>${monthNames[m-1]} ${result.year}</option>`).join('')}</select></label>
+ <p class="movement-count" aria-live="polite">${stats.count?`${units(start+1)}–${units(start+rows.length)} of ${units(stats.count)} movements`:'0 movements'} <span> · Net sales <strong>${E(money(stats.net))}</strong></span></p></div>`;
+ const pager=pages>1?`<nav class="movement-pages" aria-label="Movement pages">
+  <button class="button ghost" type="button" data-movement-page="1" ${movementPage===1?'disabled':''}>First</button>
+  <button class="button ghost" type="button" data-movement-page="${movementPage-1}" ${movementPage===1?'disabled':''}>Previous</button>
+  <label class="movement-page-number">Page <input type="number" inputmode="numeric" data-movement-page-input min="1" max="${pages}" value="${movementPage}" aria-label="Movement page number"> of ${units(pages)}</label>
+  <button class="button ghost" type="button" data-movement-page="${movementPage+1}" ${movementPage===pages?'disabled':''}>Next</button>
+  <button class="button ghost" type="button" data-movement-page="${pages}" ${movementPage===pages?'disabled':''}>Last</button>
+ </nav>`:'';
+ return panel(title,'All matching sales and returns. Export includes every matching row.',controls+movements(rows)+pager,exportButton('movements'));
+}
 function opportunities(){
  const k=result.kpis, list=result.opportunities||[];
  const title={mr:'My pharmacy opportunities',supervisor:'District pharmacy opportunities',pharma:'Pharma & devices opportunities',derma:'Derma portfolio opportunities',country:'Pharmacies to unlock nationally'}[role];
@@ -333,10 +352,13 @@ function follow(){
  + (under.length?panel(lead?'Representatives to coach':'Teams to coach',lead?'Select a representative to narrow this follow-up list.':'Select a team to narrow the workspace.',`<div class="rankings">${under.slice(0,5).map(x=>`<button class="rank-row" type="button" data-drill="${scope}" data-value="${E(x.id)}"><span class="badge red">Below plan</span><div><strong>${E(x.label)}</strong><small>Target ${E(money(x.target))}</small></div><b>${E(pct(x.net/x.target))}</b></button>`).join('')}</div>`):'')
  +panel(headline,details,listRows(list,'follow'),exportButton('follow'));
 }
+function matchingAccountRows(rows){
+ const q=searchKey(search),visible=rows.filter(r=>!q||searchKey(`${r.label} ${r.area} ${r.reason||''}`).includes(q));
+ return visible.sort((a,b)=>{const v=order==='label'?a.label.localeCompare(b.label):(Number(a[order]||0)-Number(b[order]||0));return ascending?v:-v});
+}
 function listRows(rows,kind){
  const teamView=role!=='mr';
- const q=searchKey(search), visible=rows.filter(r=>!q||searchKey(`${r.label} ${r.area} ${r.reason||''}`).includes(q));
- const sorted=[...visible].sort((a,b)=>{const v=order==='label'?a.label.localeCompare(b.label):(Number(a[order]||0)-Number(b[order]||0));return ascending?v:-v});
+ const sorted=matchingAccountRows(rows),visible=sorted;
  const size=12,max=Math.max(1,Math.ceil(sorted.length/size));linePage=Math.min(linePage,max);
  const head=(k,l)=>`<button type="button" data-sort="${k}">${l}${order===k?(ascending?' ↑':' ↓'):''}</button>`;
  return `<div class="table-tools"><label class="field">Search pharmacies<input data-search dir="auto" type="search" value="${E(search)}" placeholder="Search by pharmacy or area"></label><span aria-live="polite">${units(visible.length)} matches</span></div>`+
@@ -362,7 +384,7 @@ function customer(){
  if(!selected)return panel('Customer directory','Select a pharmacy in your current role and territory.',select);
  const owner=data.reps.find(r=>r.id===selected.repId),k=result.kpis;
  return panel(selected.name,`${selected.area} · ${selected.governorate} · ${selected.segment} · ${owner?.name||''}`,select+`<div class="profile-summary summary-grid">${kpi('Net sales',money(k.net),'Selected period')}${kpi('Prior sales',money(k.previous),signed(k.growth))}${kpi('Purchase lines',units(k.transactions),'Returns included')}</div>`)
- +`<div class="dash-grid">${panel('Purchase trend','Matched-period sales.',trend(result.trend))}${panel('Products purchased','Performance ranked by product.',`<div class="rankings">${(result.groups.item||[]).slice(0,8).map(g=>`<div class="rank-row"><div><strong>${E(g.label)}</strong></div><b>${E(money(g.net))}</b></div>`).join('')||'<p class="empty">No purchases for this period.</p>'}</div>`)}</div>`+panel('Pharmacy transaction history','Latest matching lines.',movements(result.recent),exportButton('movements'));
+ +`<div class="dash-grid">${panel('Purchase trend','Matched-period sales.',trend(result.trend))}${panel('Products purchased','Performance ranked by product.',`<div class="rankings">${(result.groups.item||[]).slice(0,8).map(g=>`<div class="rank-row"><div><strong>${E(g.label)}</strong></div><b>${E(money(g.net))}</b></div>`).join('')||'<p class="empty">No purchases for this period.</p>'}</div>`)}</div>`+movementPanel('Pharmacy transaction history');
 }
 function floatingControls(){
  const chips=facets.filter(k=>filters[k]).map(k=>{
@@ -438,7 +460,7 @@ function applyFilters(){
  $('view').querySelector('[data-filters]')?.focus({preventScroll:true});
 }
 $('filter-dialog').addEventListener('close',()=>{filterDraft=null});
-function goto(id){if(!pages.some(x=>x[0]===id))return;page=id;linePage=1;quickOpen=false;search='';order=id==='follow'||id==='opportunities'?'potential':'net';ascending=false;refresh({keepScroll:false});window.scrollTo(0,0);$('view').focus({preventScroll:true})}
+function goto(id){if(!pages.some(x=>x[0]===id))return;page=id;linePage=1;movementPage=1;movementMonth=0;quickOpen=false;search='';order=id==='follow'||id==='opportunities'?'potential':'net';ascending=false;refresh({keepScroll:false});window.scrollTo(0,0);$('view').focus({preventScroll:true})}
 function useScenario(id){
  saved[role]={...filters};
  if(id==='gap'){
@@ -452,19 +474,44 @@ function useScenario(id){
  scenario=id;dashboardTab='overview';quickOpen=false;resetRank();roleRoute(role);session.set(role);search='';linePage=1;ascending=false;refresh({keepScroll:false});window.scrollTo(0,0);
  $('live-status').textContent=`Loaded scenario: ${demoScenarios.find(x=>x[0]===id)?.[1]||''}.`;
 }
-function exportCSV(kind){
- let columns,rows;
+let exportNoticeTimer;
+function exportNotice(text,error=false){
+ const toast=$('export-notice');
+ toast.textContent=text;toast.classList.toggle('error',error);toast.hidden=false;
+ clearTimeout(exportNoticeTimer);exportNoticeTimer=setTimeout(()=>{toast.hidden=true},4500);
+}
+async function exportExcel(kind){
+ if(exporting)return;
+ const snapshot=result, yr=filters.year, month=kind==='movements'?movementMonth:0, includeBonus=buRole();
+ const c=(label,width,kind)=>({label,width,kind});
+ const scope=[snapshot.periodLabel,month?monthNames[month-1]+' movements':'',...facets.filter(k=>filters[k]).map(k=>facetNames[k]+': '+(snapshot.facets[k]?.find(x=>x.value===filters[k])?.label||filters[k]))].filter(Boolean).join('  |  ');
+ let title,columns,rows,total,count;
  if(kind==='movements'){
-  columns=['Date','Pharmacy','Product','Area','Net units','Bonus',...(buRole()?['Bonus %']:[]),'Net sales (JOD)','Data status'];
-  rows=(result.recent||[]).map(r=>[r.date,r.customer,r.product,r.area,r.units,r.bonus,...(buRole()?[pct(r.units>0?r.bonus/r.units:null)]:[]),r.value,'Synthetic demo']);
+  const stats=snapshot.movementStats(month);count=stats.count;
+  title='Sales Movements';
+  columns=[c('Date',15,'date'),c('Pharmacy',32),c('Product',30),c('Area',25),c('Net units',14,'int'),c('Bonus',13,'int'),...(includeBonus?[c('Bonus %',13,'pct')]:[]),c('Net sales (JOD)',21,'money')];
+  rows=(function*(){for(const r of snapshot.movementRows(month))yield [r.date,r.customer,r.product,r.area,r.units,r.bonus,...(includeBonus?[r.units>0?r.bonus/r.units:null]:[]),r.value]})();
+  total=['TOTAL',null,null,null,stats.units,stats.bonus,...(includeBonus?[stats.units>0?stats.bonus/stats.units:null]:[]),stats.net];
  }else{
-  columns=['Pharmacy','Area','Prior sales (JOD)','Opportunity estimate (JOD)','Net sales (JOD)','Reason','Data status'];
-  rows=((kind==='follow'?result.followUp:result.opportunities)||[]).filter(r=>!search||`${r.label} ${r.area} ${r.reason||''}`.toLowerCase().includes(search.toLowerCase().trim())).map(r=>[r.label,r.area,r.previous,r.potential,r.net,r.reason,'Synthetic demo']);
+  const list=matchingAccountRows(kind==='follow'?snapshot.followUp:snapshot.opportunities);
+  count=list.length;title=kind==='follow'?'Follow-up Priorities':'Sales Opportunities';
+  columns=[c('Pharmacy',32),c('Area',25),c('Representative',27),c('Prior sales (JOD)',19,'money'),c('Estimated potential (JOD)',24,'money'),c('Net sales (JOD)',20,'money'),c('Reason',52)];
+  rows=(function*(){for(const r of list)yield [r.label,r.area,r.rep,r.previous,r.potential,r.net,r.reason]})();
+  const sum=k=>list.some(r=>r[k]!=null)?list.reduce((n,r)=>n+(r[k]||0),0):null;
+  total=['TOTAL',null,null,sum('previous'),sum('potential'),sum('net'),null];
  }
- if(!rows.length)return;
- const cell=v=>`"${String(v??'').replace(/^([=@+])/,"'$1").replace(/"/g,'""')}"`;
- const blob=new Blob(['\ufeff'+[columns,...rows].map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`derma-pella-sample-${kind}-${filters.year}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ if(!count){exportNotice('No matching rows to export.');return}
+ exporting=true;
+ const buttons=()=>Array.from(document.querySelectorAll('[data-export]'));
+ for(const b of buttons()){b.disabled=true;b.textContent='Preparing Excel…'}
+ try{
+  const {buildWorkbook}=await import('./xlsx.mjs?v=1');
+  const blob=await buildWorkbook({title,subtitle:`DERMA PELLA  ·  ${scope}  ·  ${units(count)} rows  ·  Demo`,columns,rows,total});
+  const url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url;a.download=`derma-pella-${kind}-${yr}${month?`-${String(month).padStart(2,'0')}`:''}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  exportNotice(`Excel ready · ${units(count)} rows`);
+ }catch(error){console.error(error);exportNotice('Could not prepare the Excel file. Please try again.',true);}
+ finally{exporting=false;for(const b of buttons()){b.disabled=false;b.innerHTML='<span aria-hidden="true">↧</span> Export Excel'}}
 }
 function installHint(){
  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -521,6 +568,7 @@ document.addEventListener('click',e=>{
   updateDirectory();$('directory-results')?.querySelectorAll('[data-directory-choice]')[at]?.focus();
   return;
  }
+ if(d.movementPage!==undefined){setMovementPage(Number(d.movementPage));return}
  if(d.page)goto(d.page);
  else if(d.period){dataChange({period:d.period});$('view').querySelector(`[data-period="${d.period}"]`)?.focus({preventScroll:true})}
  else if(d.scenario){$('tour-dialog').close();useScenario(d.scenario)}
@@ -531,19 +579,28 @@ document.addEventListener('click',e=>{
  else if(d.clear)clearFloatingFilter(b,d.clear);
  else if(d.drill)dataChange({[d.drill]:d.value});
  else if(d.customer){filters={...filters,customer:d.customer};goto('customer')}
- else if(d.export)exportCSV(d.export);
+ else if(d.export)void exportExcel(d.export);
  else if(d.step){linePage+=Number(d.step);render()}
  else if(d.sort){ascending=order===d.sort?!ascending:d.sort==='label';order=d.sort;linePage=1;render()}
 });
 document.addEventListener('change',e=>{
  const el=e.target,d=el.dataset;
  if(!analytics)return;
+ if(d.movementMonth!==undefined){movementMonth=Number(el.value);movementPage=1;render();$('view').querySelector('[data-movement-month]')?.focus({preventScroll:true});return}
+ if(d.movementPageInput!==undefined){setMovementPage(Number(el.value));return}
  if(d.year!==undefined)dataChange({year:Number(el.value)});
  else if(d.month!==undefined&&filterDraft){filterDraft.month=Number(el.value);filterView()}
  else if(d.facet&&filterDraft){filterDraft[d.facet]=el.value;filterView()}
  else if(d.quickFacet)dataChange({[d.quickFacet]:el.value});
  else if(d.rank!==undefined){rank=el.value;render()}
 });
+function setMovementPage(pageNumber){
+ if(!Number.isFinite(pageNumber))return;
+ movementPage=Math.max(1,Math.trunc(pageNumber));render();
+ const input=$('view').querySelector('[data-movement-page-input]');
+ if(input)input.focus({preventScroll:true});
+ $('view').querySelector('.movement-tools')?.scrollIntoView({block:'nearest'});
+}
 function updateDirectory(){
  const host=$('directory-results');
  if(host)host.innerHTML=directoryResults();
@@ -560,6 +617,7 @@ document.addEventListener('compositionend',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.isComposing)return;
+ if(e.key==='Enter'&&e.target.matches?.('[data-movement-page-input]')){e.preventDefault();setMovementPage(Number(e.target.value));return}
  const input=e.target.matches?.('[data-directory-search]'), choice=e.target.closest?.('[data-directory-choice]');
  if(!input&&!choice)return;
  const matches=Array.from($('directory-results')?.querySelectorAll('[data-directory-choice]')||[]);

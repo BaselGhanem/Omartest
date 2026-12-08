@@ -68,7 +68,7 @@ function shortRow(r,customer,product) {
   return {date:r.date,customer:customer.name,customerId:customer.id,product:product.name,productId:product.id,
     area:customer.area,value:Number(r.value)||0,units:Number(r.units)||0,bonus:Number(r.bonus)||0};
 }
-function sortRecent(a,b){return b.date.localeCompare(a.date)||Math.abs(b.value)-Math.abs(a.value)||ordinal(a.customer,b.customer);}
+function movementOrder(a,b){return b.date.localeCompare(a.date)||Math.abs(b.value)-Math.abs(a.value)||ordinal(a.customerId,b.customerId)||ordinal(a.productId,b.productId);}
 function targetFraction(window,month) {
   if(month < window.first || month > window.last) return 0;
   return month===window.last ? window.lastDay/daysInMonth(window.year,month) : 1;
@@ -145,7 +145,9 @@ export function createAnalytics(data) {
     }
     const trends = Array.from({length:window.period==='MTD'?window.lastDay:window.last},(_,i)=>baseGroup(i+1,
       window.period==='MTD'?`${MONTH_NAMES[window.month-1]} ${pad(i+1)}`:MONTH_NAMES[i]));
-    const recent = [];
+    const movementIndex=Array.from({length:13},()=>[]), movementTotals=Array.from({length:13},()=>baseGroup('month','Month'));
+    const monthOptions=Array.from({length:window.last-window.first+1},(_,i)=>window.first+i);
+    const sortedMonths=new Set();
     const lastSeen = new Map();
     function collect(rs, from, to, current){
       if(!from||!rs)return;
@@ -174,11 +176,7 @@ export function createAnalytics(data) {
         addMotion(take(groups.rep,r.id,r.name),row,current,val);
         addMotion(take(groups.customer,c.id,c.name),row,current,val);
         if(current && val>0 && (!lastSeen.has(c.id)||row.date>lastSeen.get(c.id)))lastSeen.set(c.id,row.date);
-        if(current && (recent.length < 64 || row.date >= recent[recent.length-1].date)){
-          recent.push(shortRow(row,c,p));
-          recent.sort(sortRecent);
-          if(recent.length>64)recent.length=64;
-        }
+        if(current){movementIndex[m].push(row);addMotion(movementTotals[m],row,true,val);}
       }
     }
     collect(monthsByYear.get(window.year),window.start,window.end,true);
@@ -250,13 +248,31 @@ export function createAnalytics(data) {
         active:active.length,eligible:eligibleNet.length,coverage:ratio(active.length,eligibleNet.length),
         units:summary.units,bonus:summary.bonus,bonusRate:ratio(summary.bonus,summary.units),transactions:summary.count};
     }
+    function movementStats(month=0){
+      const g=month===0?summary:movementTotals[month];
+      return g?{count:g.count,net:asMoney(g.net),units:g.units,bonus:g.bonus}:{count:0,net:0,units:0,bonus:0};
+    }
+    function* movementRows(month=0,offset=0,limit=Infinity){
+      const list=month===0?monthOptions.slice().reverse():monthOptions.includes(month)?[month]:[];
+      let remaining=limit;
+      for(const m of list){
+        const rows=movementIndex[m];
+        if(offset>=rows.length){offset-=rows.length;continue}
+        if(!sortedMonths.has(m)){rows.sort(movementOrder);sortedMonths.add(m);}
+        for(let i=offset;i<rows.length&&remaining>0;i++,remaining--){
+          const r=rows[i];yield shortRow(r,buyers.get(r.customerId),items.get(r.productId));
+        }
+        if(remaining<=0)return;
+        offset=0;
+      }
+    }
     const kpis=metricRecord(), trend=trends.map(x=>serializeGroup(x,window.older));
     const configuredCustomer=criteria[DM.customer] ? buyers.get(criteria[DM.customer]) : null;
     const customer=configuredCustomer&&eligible.some(c=>c.id===configuredCustomer.id)?configuredCustomer:null;
     const profile=customer ? {...customer,label:customer.name,rep:reps.get(customer.repId)?.name||'',
-      lastSale:lastSeen.get(customer.id)||null,kpis,trend,products:outputGroups.item,recent} : null;
+      lastSale:lastSeen.get(customer.id)||null,kpis,trend,products:outputGroups.item} : null;
     cachedKey=key;
-    cachedResult={kpis,trend,groups:outputGroups,opportunities,followUp,facets:facetValues,recent,profile,periodLabel:window.label,
+    cachedResult={kpis,trend,groups:outputGroups,opportunities,followUp,facets:facetValues,movementRows,movementStats,movementMonths:monthOptions,profile,periodLabel:window.label,
       periodStart:window.start,periodEnd:window.end,previousStart:window.previousStart,previousEnd:window.previousEnd,
       year:window.year,month:window.month,period:window.period,asOf:data.asOf};
     return cachedResult;
