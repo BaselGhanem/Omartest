@@ -23,3 +23,13 @@ assert.ok(national.groups.team.find(t=>t.id==='Southern Territory').net/national
 assert.equal(query('country',{...current,year:2025}).kpis.growth,null);
 assert.ok(Math.abs(query('pharma',current).kpis.net+query('derma',current).kpis.net-national.kpis.net)<.01);
 console.log('PASS dataset, scopes, matched periods, national sales, coverage and target story');
+
+assert.equal(new Set(data.customers.map(x=>x.name)).size,1200);
+assert.ok(data.customers.every(x=>/^صيدلية [\p{Script=Arabic} ]+$/u.test(x.name) && !/\p{Number}/u.test(x.name)));
+for(const {id} of data.roles){
+ const view=query(id,current);
+ assert.ok(view.groups.customer.length>0);
+ assert.ok(view.groups.customer.every(x=>x.label.startsWith('صيدلية ')));
+ assert.ok(view.facets.customer.every(x=>x.label.startsWith('صيدلية ')));
+}
+console.log('PASS 1,200 distinct Arabic-only pharmacy names, no digits, all five role scopes');

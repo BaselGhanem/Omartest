@@ -594,3 +594,28 @@ body{background:#faf8f7;color:var(--pella-ink)}
 .area-column{padding:0;background:transparent}
 .area-column i{bottom:var(--base);height:var(--height)}
 .area-column span{bottom:-17px}
+
+/* The Arabic face only covers Arabic glyphs; English stays in the established UI type. */
+@font-face{font-family:PellaAlmarai;src:url("./assets/fonts/almarai-regular.woff2") format("woff2");font-weight:400 600;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:PellaAlmarai;src:url("./assets/fonts/almarai-bold.woff2") format("woff2");font-weight:700 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+:is(.view,#filter-dialog) :is([lang=ar],select,option,input),.sales-tooltip{font-family:PellaAlmarai,system-ui,sans-serif}
+.sales-tooltip{unicode-bidi:plaintext}
+.trend-hit{cursor:crosshair;outline:none;transition:fill .12s}
+.trend-hit:hover,.trend-hit:focus-visible{fill:#b3174112;stroke:#b317414d;stroke-width:.6}
+.trend-guide{color:#615763;font-size:.72rem;margin:0 0 6px}
+.table-tools{align-items:end;gap:12px}.table-tools .field{flex:1;max-width:340px}
+.table-tools [aria-live]{padding:6px 10px;align-self:end;border-radius:999px;background:#f6eaf0;color:#612940;font-size:.72rem;font-weight:750}
+.account-table td:first-child .text-link{white-space:normal;overflow-wrap:anywhere;line-height:1.6}
+.account-table th:nth-last-child(-n+3),.account-table td:nth-last-child(-n+3),.movement-table td:last-child{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+:is(.account-table,.movement-table) tbody tr:nth-child(even){background:#fcf7fa}
+:is(.account-table,.movement-table) tbody tr:hover{background:#faf0f5}
+.directory-grid{display:grid;grid-template-columns:minmax(160px,1fr) minmax(180px,2fr);align-items:end;gap:10px}
+.directory-grid .field{margin:0;min-width:0}
+.directory-count{margin:7px 0 0;color:#615763;font-size:.75rem}
+@media(max-width:780px){
+ .account-table th:first-child,.account-table td:first-child{position:sticky;left:0;z-index:1;min-width:115px;max-width:135px;background:#fffdfc;box-shadow:1px 0 0 #f0dce5}
+ .account-table th:first-child{background:#f7f0f2}
+ .account-table .text-link{padding-block:7px}
+ .directory-grid{grid-template-columns:minmax(0,1fr)}
+ .trend-guide{font-size:.67rem}
+}

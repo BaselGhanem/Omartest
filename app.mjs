@@ -1,7 +1,9 @@
-import {generateDataset} from './data.mjs';
+import {generateDataset} from './data.mjs?v=7';
 import {createAnalytics} from './analytics.mjs?v=3';
 
 const $=id=>document.getElementById(id);
+const searchKey=value=>String(value??'').toLowerCase().normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').trim();
+const arabicName=value=>`<bdi lang="ar">${E(value)}</bdi>`;
 const E=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const fmt=new Intl.NumberFormat('en-JO',{maximumFractionDigits:0});
 const dec=new Intl.NumberFormat('en-JO',{maximumFractionDigits:1});
@@ -96,7 +98,7 @@ const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','N
 const initial=()=>({year:2026,period:'YTD',month:12});
 let data, analytics, result, baseResult, role='country', page='dashboard', rank='item', linePage=1, scenario='';
 let filters=initial(), filterDraft=null, search='', order='net', ascending=false, prompt=null, saved={};
-let dashboardTab='overview',quickOpen=false;
+let dashboardTab='overview',quickOpen=false,directorySearch='';
 const session={get(){try{return sessionStorage.getItem('pella-demo-role')}catch{}},set(v){try{v?sessionStorage.setItem('pella-demo-role',v):sessionStorage.removeItem('pella-demo-role')}catch{}}};
 const roleEntry=()=>data?.roles.find(x=>x.id===role);
 const labelFor=k=>roleEntry()?.label||roleSeeds.find(x=>x[0]===k)?.[1]||k;
@@ -136,7 +138,7 @@ function refresh({keepScroll=true}={}){
 function dataChange(patch){
  filters={...filters,...patch};linePage=1;refresh();
 }
-function panel(title,sub,content,extra=''){return `<section class="panel"><div class="panel-head"><div><h2>${E(title)}</h2><p>${E(sub)}</p></div>${extra}</div>${content}</section>`}
+function panel(title,sub,content,extra=''){return `<section class="panel"><div class="panel-head"><div><h2>${/^صيدلية /.test(title)?arabicName(title):E(title)}</h2><p>${E(sub)}</p></div>${extra}</div>${content}</section>`}
 function kpi(label,value,sub,variant=''){return `<div class="kpi ${variant}"><span>${E(label)}</span><strong>${E(value)}</strong><small>${E(sub)}</small></div>`}
 function empty(text){return `<div class="empty"><strong>Nothing to show yet</strong><p>${E(text)}</p><button class="button ghost" data-reset type="button">Clear filters</button></div>`}
 const demoScenarios=[
@@ -222,6 +224,10 @@ function chartCollection(){
  ${panel('Sales contribution',`Top ${rankLabels[dimension].toLowerCase()} by share of selected net sales.`,rows.length?`<div class="rankings contribution-rank">${rows.map((r,i)=>{const share=total>0?r.net/total:null;return `<button type="button" class="rank-row" data-drill="${dimension}" data-value="${E(r.id)}" data-tip="${E(rankTip(r))}"><span>${String(i+1).padStart(2,'0')}</span><div><strong>${E(r.label)}</strong><span class="rank-track"><i style="width:${Math.min(100,Math.max(0,(share||0)*100))}%"></i></span></div><b>${pct(share)}</b></button>`}).join('')}</div>`:empty('No positive sales in this selection.'))}
  </div>`;
 }
+function trendTip(point){
+ const hasPrior=Number.isFinite(point.previous), delta=hasPrior?point.net-point.previous:null;
+ return [`${point.label} · ${filters.year}`,`Net sales: ${preciseMoney.format(point.net)}`,hasPrior?`Matched period ${filters.year-1}: ${preciseMoney.format(point.previous)}`:'No prior-year data for this period.',hasPrior?`Change: ${preciseMoney.format(delta)}${point.previous>0?` (${signed(delta/point.previous)})`:''}`:''].filter(Boolean).join('\n');
+}
 function trend(rows=[]){
  if(!rows.length)return empty('No movements match these filters.');
  const W=700,H=230,left=52,top=14,bottom=190,right=682;
@@ -233,14 +239,17 @@ function trend(rows=[]){
  const prior=rows.some(r=>r.previous!=null), points=line('net');
  const stride=Math.max(1,Math.ceil(rows.length/7));
  const compact=v=>Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(v);
- return `<div class="trend-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Net sales trend"
+ return `<div class="trend-chart"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Net sales trend. Use Tab to explore points."
  xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="salesGlow" x2="0" y2="1"><stop stop-color="#bc1743" stop-opacity=".21"/><stop offset="1" stop-color="#bc1743" stop-opacity="0"/></linearGradient></defs>
  ${[0,1,2,3,4].map(i=>{const ypos=top+(bottom-top)*i/4;return `<path d="M${left} ${ypos} H${right}" stroke="#d9dbe1" stroke-dasharray="3 5"/><text x="${left-8}" y="${ypos+4}" text-anchor="end">${compact(max-(max-min)*i/4)}</text>`}).join('')}
  ${points&&rows.length>1?`<polygon points="${x(0)},${y(0)} ${points} ${x(rows.length-1)},${y(0)}" fill="url(#salesGlow)"/>`:''}
  ${prior?`<polyline points="${line('previous')}" fill="none" stroke="#748094" stroke-width="2" stroke-dasharray="5 4"/>`:''}
  <polyline points="${points}" fill="none" stroke="#b31741" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
- ${rows.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.net||0)}" r="3.5" fill="#b31741"><title>${E(p.label)}: ${E(money(p.net))}</title></circle>${i%stride===0?`<text x="${x(i)}" y="216" text-anchor="middle">${E(p.label)}</text>`:''}`).join('')}</svg>
- <div class="legend"><span>Selected period</span>${prior?'<span>Previous year</span>':''}</div></div>`;
+ ${rows.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.net||0)}" r="3.5" fill="#b31741"></circle>${(i%stride===0||i===rows.length-1)?`<text x="${x(i)}" y="216" text-anchor="middle">${E(p.label)}</text>`:''}`).join('')}
+ ${rows.map((p,i)=>{const from=i===0?left-7:(x(i-1)+x(i))/2,to=i===rows.length-1?right+7:(x(i)+x(i+1))/2;
+  return `<rect class="trend-hit" tabindex="0" role="img" x="${from}" y="${top-6}" width="${to-from}" height="${bottom-top+12}" fill="transparent" aria-label="${E(p.label)}: ${E(money(p.net))}" data-tip="${E(trendTip(p))}"/>`;
+ }).join('')}</svg>
+ <p class="trend-guide">Hover, tap or tab through the chart to see period details.</p><div class="legend"><span>Selected period</span>${prior?'<span>Previous year</span>':''}</div></div>`;
 }
 const preciseMoney=new Intl.NumberFormat('en-JO',{style:'currency',currency:'JOD',minimumFractionDigits:2,maximumFractionDigits:2});
 function rankTip(g){
@@ -265,8 +274,8 @@ function areaColumns(){
 function pharmacyLeaders(){
  const [lead,...rest]=(result.groups.customer||[]).slice(0,8);
  if(!lead)return empty('No pharmacies match the current selection.');
- return `<div class="pharmacy-leaders"><button type="button" class="pharmacy-feature" data-drill="customer" data-value="${E(lead.id)}" data-tip="${E(rankTip(lead))}"><span>TOP PHARMACY</span><strong>${E(lead.label)}</strong><b>${E(money(lead.net))}</b></button>
- ${rest.map((x,i)=>`<button type="button" class="pharmacy-line" data-drill="customer" data-value="${E(x.id)}" data-tip="${E(rankTip(x))}"><small>${String(i+2).padStart(2,'0')}</small><strong>${E(x.label)}</strong><b>${E(money(x.net))}</b></button>`).join('')}</div>`;
+ return `<div class="pharmacy-leaders"><button type="button" class="pharmacy-feature" data-drill="customer" data-value="${E(lead.id)}" data-tip="${E(rankTip(lead))}"><span>TOP PHARMACY</span><strong>${arabicName(lead.label)}</strong><b>${E(money(lead.net))}</b></button>
+ ${rest.map((x,i)=>`<button type="button" class="pharmacy-line" data-drill="customer" data-value="${E(x.id)}" data-tip="${E(rankTip(x))}"><small>${String(i+2).padStart(2,'0')}</small><strong>${arabicName(x.label)}</strong><b>${E(money(x.net))}</b></button>`).join('')}</div>`;
 }
 function salesBreakdown(){
  return [
@@ -276,7 +285,7 @@ function salesBreakdown(){
  ].map(([key,kicker,sub,body])=>`<section class="panel insight-panel insight-${key}"><header class="insight-header"><span>${kicker}</span><h2>Net sales by ${key}</h2><p>${sub}</p></header>${body}</section>`).join('');
 }
 function movements(rows=[]){
- return rows.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Pharmacy</th><th>Product</th><th>Area</th><th>Net units</th><th>Bonus</th>${buRole()?'<th>Bonus %</th>':''}<th>Net sales</th></tr></thead><tbody>${rows.slice(0,15).map(r=>`<tr><td>${E(r.date)}</td><td>${E(r.customer)}</td><td>${E(r.product)}</td><td>${E(r.area)}</td><td>${E(units(r.units))}</td><td>${E(units(r.bonus))}</td>${buRole()?`<td>${E(pct(r.units>0?r.bonus/r.units:null))}</td>`:''}<td>${E(money(r.value))}</td></tr>`).join('')}</tbody></table></div>`:empty('Try another period or clear narrower filters.');
+ return rows.length?`<div class="table-wrap movement-table" tabindex="0" role="region" aria-label="Sales movements table"><table><thead><tr><th>Date</th><th>Pharmacy</th><th>Product</th><th>Area</th><th>Net units</th><th>Bonus</th>${buRole()?'<th>Bonus %</th>':''}<th>Net sales</th></tr></thead><tbody>${rows.slice(0,15).map(r=>`<tr><td>${E(r.date)}</td><td>${arabicName(r.customer)}</td><td>${E(r.product)}</td><td>${E(r.area)}</td><td>${E(units(r.units))}</td><td>${E(units(r.bonus))}</td>${buRole()?`<td>${E(pct(r.units>0?r.bonus/r.units:null))}</td>`:''}<td>${E(money(r.value))}</td></tr>`).join('')}</tbody></table></div>`:empty('Try another period or clear narrower filters.');
 }
 function exportButton(kind){return `<button type="button" class="button ghost" data-export="${kind}">Export CSV</button>`}
 function opportunities(){
@@ -307,17 +316,18 @@ function follow(){
 }
 function listRows(rows,kind){
  const teamView=role!=='mr';
- const q=search.toLowerCase().trim(), visible=rows.filter(r=>!q||`${r.label} ${r.area} ${r.reason||''}`.toLowerCase().includes(q));
+ const q=searchKey(search), visible=rows.filter(r=>!q||searchKey(`${r.label} ${r.area} ${r.reason||''}`).includes(q));
  const sorted=[...visible].sort((a,b)=>{const v=order==='label'?a.label.localeCompare(b.label):(Number(a[order]||0)-Number(b[order]||0));return ascending?v:-v});
  const size=12,max=Math.max(1,Math.ceil(sorted.length/size));linePage=Math.min(linePage,max);
  const head=(k,l)=>`<button type="button" data-sort="${k}">${l}${order===k?(ascending?' ↑':' ↓'):''}</button>`;
- return `<div class="table-tools"><label class="field">Search pharmacies<input data-search type="search" value="${E(search)}" placeholder="Search by pharmacy or area"></label><span>${units(visible.length)} matches</span></div>`+
- (sorted.length?`<div class="table-wrap"><table><thead><tr><th>${head('label','Pharmacy')}</th><th>Area</th>${teamView?'<th>Representative</th>':''}${kind==='follow'?'<th>Reason</th>':''}<th>${head('previous','Prior sales')}</th><th>${head('potential','Potential')}</th><th>${head('net','Net sales')}</th></tr></thead><tbody>${sorted.slice((linePage-1)*size,linePage*size).map(r=>`<tr><td><button type="button" class="text-link" data-customer="${E(r.id)}">${E(r.label)}</button></td><td>${E(r.area)}</td>${teamView?`<td>${E(r.rep||'—')}</td>`:''}${kind==='follow'?'<td><span class="badge">'+E(r.reason||'Review')+'</span></td>':''}<td>${E(money(r.previous))}</td><td>${E(money(r.potential))}</td><td>${E(money(r.net))}</td></tr>`).join('')}</tbody></table></div><div class="pager"><button class="button ghost" type="button" data-step="-1" ${linePage===1?'disabled':''}>Previous</button><span>${linePage} of ${max}</span><button class="button ghost" type="button" data-step="1" ${linePage===max?'disabled':''}>Next</button></div>`:empty('No pharmacies match this view.'));
+ return `<div class="table-tools"><label class="field">Search pharmacies<input data-search dir="auto" type="search" value="${E(search)}" placeholder="Search by pharmacy or area"></label><span aria-live="polite">${units(visible.length)} matches</span></div>`+
+ (sorted.length?`<div class="table-wrap account-table" tabindex="0" role="region" aria-label="Pharmacy results table"><table><thead><tr><th>${head('label','Pharmacy')}</th><th>Area</th>${teamView?'<th>Representative</th>':''}${kind==='follow'?'<th>Reason</th>':''}<th>${head('previous','Prior sales')}</th><th>${head('potential','Potential')}</th><th>${head('net','Net sales')}</th></tr></thead><tbody>${sorted.slice((linePage-1)*size,linePage*size).map(r=>`<tr><td><button type="button" class="text-link" data-customer="${E(r.id)}">${arabicName(r.label)}</button></td><td>${E(r.area)}</td>${teamView?`<td>${E(r.rep||'—')}</td>`:''}${kind==='follow'?'<td><span class="badge">'+E(r.reason||'Review')+'</span></td>':''}<td>${E(money(r.previous))}</td><td>${E(money(r.potential))}</td><td>${E(money(r.net))}</td></tr>`).join('')}</tbody></table></div><div class="pager"><button class="button ghost" type="button" data-step="-1" ${linePage===1?'disabled':''}>Previous</button><span>${linePage} of ${max}</span><button class="button ghost" type="button" data-step="1" ${linePage===max?'disabled':''}>Next</button></div>`:empty('No pharmacies match this view.'));
 }
 function customer(){
- const list=baseResult?.facets?.customer||[];
+ const all=baseResult?.facets?.customer||[], needle=searchKey(directorySearch);
+ const list=all.filter(c=>!needle||searchKey(c.label).includes(needle)||c.value===filters.customer);
  const selected=result.profile;
- const select=`<label class="field profile-picker">Choose a pharmacy<select data-customer-select aria-label="Choose a pharmacy"><option value="">Select a pharmacy…</option>${list.map(c=>`<option value="${E(c.value)}" ${c.value===filters.customer?'selected':''}>${E(c.label)}</option>`).join('')}</select></label>`;
+ const select=`<div class="directory-grid"><label class="field">Search by name<input data-directory-search type="search" dir="auto" value="${E(directorySearch)}" placeholder="Type a pharmacy name"></label><label class="field profile-picker">Choose a pharmacy<select data-customer-select aria-label="Choose a pharmacy"><option value="">Select a pharmacy…</option>${list.map(c=>`<option value="${E(c.value)}" ${c.value===filters.customer?'selected':''}>${E(c.label)}</option>`) .join('')}</select></label></div><p class="directory-count" aria-live="polite">${units(list.length)} matching pharmacies</p>`;
  if(!selected)return panel('Customer directory','Select a pharmacy in your current role and territory.',select);
  const owner=data.reps.find(r=>r.id===selected.repId),k=result.kpis;
  return panel(selected.name,`${selected.area} · ${selected.governorate} · ${selected.segment} · ${owner?.name||''}`,select+`<div class="profile-summary summary-grid">${kpi('Net sales',money(k.net),'Selected period')}${kpi('Prior sales',money(k.previous),signed(k.growth))}${kpi('Purchase lines',units(k.transactions),'Returns included')}</div>`)
@@ -327,7 +337,7 @@ function floatingControls(){
  const chips=facets.filter(k=>filters[k]).map(k=>{
   const value=filters[k], option=result.facets?.[k]?.find(x=>x.value===value);
   const fallback=k==='item'?data.products.find(x=>x.id===value)?.name:k==='customer'?data.customers.find(x=>x.id===value)?.name:k==='rep'?data.reps.find(x=>x.id===value)?.name:null;
-  return `<button type="button" class="floating-chip" data-clear="${k}" data-tip="Remove ${E(facetNames[k])} from all charts: ${E(option?.label||fallback||value)}" aria-label="Remove ${E(facetNames[k])} filter"><span>${E(facetNames[k])}: <strong>${E(option?.label||fallback||value)}</strong></span><b aria-hidden="true">×</b></button>`;
+  return `<button type="button" class="floating-chip" data-clear="${k}" data-tip="Remove ${E(facetNames[k])} from all charts: ${E(option?.label||fallback||value)}" aria-label="Remove ${E(facetNames[k])} filter"><span>${E(facetNames[k])}: <strong>${k==='customer'?arabicName(option?.label||fallback||value):E(option?.label||fallback||value)}</strong></span><b aria-hidden="true">×</b></button>`;
  });
  return `<aside class="period-dock" aria-label="Sales shortcuts">
  ${chips.length?`<div class="floating-filters" aria-label="Selected filters">${chips.length>2?`<details><summary>+${chips.length-2} filters</summary><div>${chips.slice(2).join('')}</div></details>`:''}${chips.slice(0,2).join('')}</div>`:''}
@@ -453,7 +463,7 @@ function showSalesTip(anchor){
  tipNode.style.left=Math.max(8,Math.min(innerWidth-box.width-8,r.left+(r.width-box.width)/2))+'px';
  tipNode.style.top=Math.max(8,r.top>box.height+12?r.top-box.height-8:Math.min(r.bottom+8,innerHeight-box.height-8))+'px';
 }
-document.addEventListener('pointerover',e=>{const a=e.target.closest?.('[data-tip]');if(a&&e.pointerType==='mouse')showSalesTip(a)});
+document.addEventListener('pointerover',e=>{const a=e.target.closest?.('[data-tip]');if(a&&(e.pointerType==='mouse'||e.pointerType==='pen'))showSalesTip(a)});
 document.addEventListener('pointerout',e=>{if(tipAnchor?.contains(e.target)&&!tipAnchor.contains(e.relatedTarget)&&document.activeElement!==tipAnchor)hideSalesTip()});
 document.addEventListener('focusin',e=>{if(e.target.matches?.('[data-tip]:focus-visible'))showSalesTip(e.target);else hideSalesTip()});
 document.addEventListener('focusout',e=>{if(e.target===tipAnchor)hideSalesTip()});
@@ -461,6 +471,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')hideSalesTip()});
 window.addEventListener('scroll',hideSalesTip,{passive:true,capture:true});
 window.addEventListener('resize',hideSalesTip,{passive:true});
 document.addEventListener('click',e=>{
+ const point=e.target.closest?.('.trend-hit');if(point){showSalesTip(point);return}
  const b=e.target.closest('button');if(!b)return;
  const d=b.dataset;
  if(d.role){role=d.role; rolesView();$('roles').querySelector(`[data-role="${role}"]`)?.focus();return}
@@ -499,6 +510,12 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
  const el=e.target;
+ if(el.matches('[data-directory-search]')){
+  directorySearch=el.value;const pos=el.selectionStart;render();
+  const next=$('view').querySelector('[data-directory-search]');next?.focus({preventScroll:true});
+  if(pos!=null)try{next?.setSelectionRange(pos,pos)}catch{}
+  return;
+ }
  if(el.matches('[data-search]')){
   const pos=el.selectionStart;search=el.value;linePage=1;render();
   const next=$('view').querySelector('[data-search]');next?.focus({preventScroll:true});

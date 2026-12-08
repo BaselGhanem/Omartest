@@ -3,6 +3,15 @@
  * follow the supplied public profile; all sell prices, account names,
  * employees, activity, targets and transactions below are invented.
  */
+// Fictional Jordan-style names; no real pharmacy records or numbered labels.
+const pharmacyFirst=['ريم','نور','ليان','رنا','ديما','هبة','سلمى','لمى','بيان','مرح','رغد','تالا','حنين','دانا','رزان','امل','اسراء','علا','سارة','نادين','ياسمين','شهد','جنى','روان'];
+const pharmacyFamily=['النشاش','الشرفات','العساف','البدور','الزيود','الكيلاني','العواملة','الخوالدة','الزعبي','الحداد','العجلوني','الطوالبة','العبادي','الرفاعي','الجبور','العكايلة','الشوابكة','الحراحشة','العزام','الحموري','السرحان','المبيضين','الخطيب','العلي','البشير'];
+const pharmacyStem=['زهرة','روضة','نسيم','نبع','شروق','اشراقة','واحة','نخبة','جوهرة','لؤلؤة','نجمة','تاج','دار','سراج','منارة','سما','عبق','كنوز','افق','ربيع','بشائر','سنابل','ظلال','روابي'];
+const pharmacyTheme=['الياسمين','الزيتون','العافية','الشفاء','الندى','الصفا','الريحان','الوادي','الكرمل','الغد','النور','البلد','السرو','الورد','الحياة','البيلسان','الاقحوان','الرمان','الربوة','الشمس','السنابل','المروج','الفجر','الربى','النخيل'];
+function pharmacyName(index){
+  const n=(index*37+41)%1200, i=(n>>1)%24, j=Math.floor(n/48);
+  return 'صيدلية '+(n%2?pharmacyFirst[i]+' '+pharmacyFamily[j]:pharmacyStem[i]+' '+pharmacyTheme[j]);
+}
 export const AS_OF = '2026-12-07';
 export const ROWS_PER_YEAR = 150_000;
 
@@ -70,8 +79,6 @@ const geography = [
     ['Aqaba','Aqaba City','Al Shalalah','Al Rashidiyah','Quweira','Al Disah']]}
 ];
 
-const nameHeads = ['Vela','Lumera','Mariva','Orelia','Soreva','Velora','Tavira','Novelle','Oriva','Liora'];
-const nameTails = ['Cedar','Petal','Ivory','Solace','Saffron','Meadow','Jade','Bloom','Woven','Haven','Marble','Juniper','Sable','Mosaic','Dawn','Pearl','Pebble','Thyme','Maple','Cloud','Olive','Aster','Amber','Lotus','Coral'];
 const monthShape = [.89,.9,1.01,1.08,1.14,1.15,1.17,1.10,.98,.94,.97,1.06];
 const dayCounts = [31,28,31,30,31,30,31,31,30,31,30,31];
 const priceShape = [[1.64,9.91],[1.43,6.82],[2.37,15.63],[2.94,6.96],[3.23,11.27],[2.53,22.34],[3.06,10.94]];
@@ -130,10 +137,7 @@ export function generateDataset(){
     const [governorate,...areas]=geography[Math.floor(ri/4)].territory[ri%4];
     return Array.from({length:50},(_,j)=>{
       const idx=ri*50+j;
-      const nameHead=nameHeads[idx%nameHeads.length];
-      const nameTail=nameTails[Math.floor(idx/nameHeads.length)%nameTails.length];
-      const edition=Math.floor(idx/(nameHeads.length*nameTails.length))+1;
-      return {id:'PH-'+pad(idx+1,4),name:nameHead+' '+nameTail+' Pharmacy '+pad(edition),area:areas[Math.floor(j/10)],governorate,segment:j%10<2?'A':j%10<6?'B':'C',repId:rep.id};
+      return {id:'PH-'+pad(idx+1,4),name:pharmacyName(idx),area:areas[Math.floor(j/10)],governorate,segment:j%10<2?'A':j%10<6?'B':'C',repId:rep.id};
     });
   });
   const rows=[],targets=[];
